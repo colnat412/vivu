@@ -1,9 +1,11 @@
 'use client';
 
+import { templateCardFlex, templateCardGap } from './template-card-layout';
 import { contentColumn } from '@/base/theme/content-layout';
 import AppErrorState from '@/base/components/ui/AppErrorState';
 
 import { AppPagination, AppLoadingState, AppEmptyState, AppBackHeader, AppButton, AppTextField } from '@/base/components/ui';
+import { useColorScheme } from '@mui/material/styles';
 import { useState } from 'react';
 import Link from '@/base/components/ui/AppLink';
 import { Box, InputAdornment, Stack } from '@mui/material';
@@ -24,6 +26,8 @@ interface MyTemplatesProps {
 const MyTemplates = ({ embedded = false }: MyTemplatesProps) => {
   const t = useTranslations('planTemplate');
   const profile = useTranslations('profile');
+  const { mode, systemMode } = useColorScheme();
+  const materialTheme = (mode === 'system' ? systemMode : mode) === 'dark' ? 'dark' : 'light';
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const query = useMyTemplates({ page, search });
@@ -47,12 +51,14 @@ const MyTemplates = ({ embedded = false }: MyTemplatesProps) => {
             slotProps={{ htmlInput: { maxLength: 200, 'aria-label': t('search') },
               input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }}
             sx={{ ...compactSearchFieldSx, flex: 1, minWidth: 0 }} />
-          <AppButton component={Link} href="/plan" intent="primary" size="small" startIcon={<PublishRoundedIcon />}
-            sx={{ ...compactTouchTarget, height: 36, minHeight: 36, flexShrink: 0, px: 1.25, fontSize: 12,
-              '&::before': { ...compactTouchTarget['&::before'], top: -4, bottom: -4 },
-              '& .MuiButton-startIcon > *': { fontSize: 16 } }}>
-            {t('publishNew')}
-          </AppButton>
+          <Box data-vivu-liquid="" data-theme={materialTheme} sx={{ display: 'flex', flexShrink: 0 }}>
+            <AppButton component={Link} href="/plan" intent="primary" size="small" startIcon={<PublishRoundedIcon />}
+              sx={{ ...compactTouchTarget, height: 36, minHeight: 36, px: 1.25, fontSize: 12,
+                '&::before': { ...compactTouchTarget['&::before'], top: -4, bottom: -4 },
+                '& .MuiButton-startIcon > *': { fontSize: 16 } }}>
+              {t('publishNew')}
+            </AppButton>
+          </Box>
         </Box>
         {query.error && (
           <AppErrorState status={query.error.status} onRetry={() => query.refetch()} compact />
@@ -66,13 +72,9 @@ const MyTemplates = ({ embedded = false }: MyTemplatesProps) => {
             {t('unpublishError')}
           </Alert>
         )}
-        {!!currentData?.content.length && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, minWidth: 0 }}>
+        {!!currentData?.content.length && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: templateCardGap, minWidth: 0 }}>
           {currentData?.content.map((item) => (
-            <Box key={item.id} sx={{ minWidth: 0, display: 'flex', flex: {
-              xs: '0 0 100%', sm: '0 0 calc((100% - 16px) / 2)',
-              lg: embedded ? '0 0 calc((100% - 16px) / 2)' : '0 0 calc((100% - 32px) / 3)',
-              xl: '0 0 calc((100% - 48px) / 4)',
-            } }}>
+            <Box key={item.id} sx={{ minWidth: 0, flex: templateCardFlex(embedded) }}>
               <MyTemplateCard template={item} isUnpublishing={unpublish.isPending} onUnpublish={unpublish.mutate} />
             </Box>
           ))}

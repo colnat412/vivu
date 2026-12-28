@@ -9,8 +9,28 @@ import type useExplorePlaces from "../hooks/useExplorePlaces";
 import type { ExploreItinerary } from "../types";
 import PublishedTripPicker from "./PublishedTripPicker";
 import ExplorePlaceSuggestions from "./ExplorePlaceSuggestions";
-import ExploreTripTarget from "./ExploreTripTarget";
+import AppSheetHandle from "@/base/components/ui/AppSheetHandle";
+import ExploreFilters from "./ExploreFilters";
+import type useExploreMapSearch from "../hooks/useExploreMapSearch";
+import type { TemplatePlaceSeed } from "@/features/plan-template/components/AddTemplatePlaceDialog";
 import { glassSurface } from "@/base/theme/surfaces";
+
+const resultsSx = {
+  flex: 1, minHeight: 0, minWidth: 0,
+  // Keep the horizontally scrollable filters at their natural height.
+  "&:not([hidden])": {
+    display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gridTemplateRows: "max-content minmax(0, 1fr)",
+  },
+  px: 1.5, pt: 0.5,
+};
+
+const listSx = {
+  display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0,
+  overflowY: "auto", overscrollBehaviorY: "contain", pb: 2,
+  "& > *": { flex: "1 0 auto" },
+};
+
+type Level = "peek" | "half" | "full";
 
 interface Props {
   visible: boolean;
@@ -19,56 +39,71 @@ interface Props {
   model: ReturnType<typeof useExplorePlaces>;
   onChooseTrip: (trip: ExploreItinerary) => void;
   onChoosePlace: (place: MapPlacePrediction, category: ActivityCategory) => void;
-  onSuggestionsChange: (value: { places: MapPlacePrediction[]; category: ActivityCategory }) => void;
+  search: ReturnType<typeof useExploreMapSearch>;
+  onAdd: (place: TemplatePlaceSeed) => void;
+  level: Level;
+  onLevelChange: (value: Level) => void;
   onPanelInsetChange: (inset: number) => void;
-  onLocate: () => void;
-  locating: boolean;
 }
-const ExploreBrowseSheet = ({ visible, tab, onTabChange, model, onChooseTrip, onChoosePlace, onSuggestionsChange, onPanelInsetChange, onLocate, locating }: Props) => {
+const ExploreBrowseSheet = ({ visible, tab, onTabChange, model, onChooseTrip, onChoosePlace,
+  search, onAdd, level, onLevelChange, onPanelInsetChange }: Props) => {
   const t = useTranslations("explore");
+  const collapsed = level === "peek";
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = panel.current;
     if (!node || !visible) return;
     const report = () => onPanelInsetChange(Math.max(0, window.innerHeight - node.getBoundingClientRect().top));
-    const observer = new ResizeObserver(report);
+    // Report the settled size once, not every frame of the height transition.
+    let timer: number;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(report, 60);
+    });
     observer.observe(node);
     window.addEventListener("resize", report);
     report();
-    return () => { observer.disconnect(); window.removeEventListener("resize", report); onPanelInsetChange(0); };
+    return () => { window.clearTimeout(timer); observer.disconnect(); window.removeEventListener("resize", report); onPanelInsetChange(0); };
   }, [onPanelInsetChange, visible]);
+  const expand = () => onLevelChange(collapsed ? "half" : "full");
+  const shrink = () => onLevelChange(level === "full" ? "half" : "peek");
   return (
     <Stack component="section" ref={panel} aria-label={t("discover")} hidden={!visible} inert={!visible}
-      spacing={1} useFlexGap
-      sx={{ display: visible ? "flex" : "none", pointerEvents: "none", minHeight: 0,
-        height: "auto" }}>
-      <Stack sx={(theme) => ({
-        ...(tab === "places" && glassSurface(theme, 'panel')),
-        minHeight: 0, minWidth: 0, overflow: "hidden", flex: "1 1 auto", pointerEvents: "auto",
-        flexDirection: { xs: "column", md: tab === "places" ? "row" : "column" },
-        color: "text.primary",
-        borderRadius: tab === "places" ? "var(--app-radius-panel)" : 0 })}>
-      <Box sx={{ display: tab === "places" ? "flex" : "none", px: 1.5, py: { xs: 1, md: 1.5 }, flexShrink: 0,
-        width: { md: 280 }, minWidth: 0,
-        borderRight: { xs: 0, md: 1 }, borderColor: "divider" }}>
-        <ExploreTripTarget />
-      </Box>
-      <Box sx={{ flex: "1 1 auto", minWidth: 0,
-        p: tab === "places" ? 1.5 : 0, pt: tab === "places" ? { xs: 0.5, md: 1.5 } : 0, overflowY: "auto", minHeight: 0, overscrollBehavior: "contain" }}>
-        <Box hidden={tab !== "itineraries"} sx={{ display: tab === "itineraries" ? "block" : "none" }}>
-          <PublishedTripPicker model={model} onChoose={onChooseTrip} onLocate={onLocate} locating={locating} />
-        </Box>
-        <Stack hidden={tab !== "places"} spacing={1} useFlexGap sx={{ display: tab === "places" ? "flex" : "none", minWidth: 0 }}>
-            <ExplorePlaceSuggestions active={visible && tab === "places"} onChoose={onChoosePlace}
-              onSuggestionsChange={onSuggestionsChange} />
-        </Stack>
-      </Box>
-      </Stack>
-      <Box sx={{ display: { xs: "block", md: "none" }, alignSelf: "center", width: "min(100%, 320px)", flexShrink: 0, pointerEvents: "auto" }}>
-        <AppSegmentedControl value={tab} label={t("discover")}
+      sx={theme => ({
+        ...glassSurface(theme, "panel"),
+        display: visible ? "flex" : "none", pointerEvents: "auto", minHeight: 0,
+        height: collapsed ? 104 : level === "half" ? "min(100%, max(56%, 290px))" : "100%", overflow: "hidden",
+        "@media (prefers-reduced-motion: no-preference)": { transition: "height 220ms ease-out" },
+        borderRadius: "var(--app-radius-panel)",
+        ...(collapsed && { width: "100%", maxWidth: 440, alignSelf: "center" }),
+      })}>
+      <AppSheetHandle targetRef={panel} onDismiss={shrink} onExpand={expand}
+        onActivate={() => level === "full" ? onLevelChange("peek") : expand()}
+        expanded={!collapsed} label={t(level === "full" ? "collapseBrowse" : "expandBrowse")} />
+      <Box sx={{ px: 1.5, pb: 1, flexShrink: 0, width: "100%", maxWidth: 480, alignSelf: "center" }}>
+        <AppSegmentedControl value={tab} label={t("discover")} surface="transparent"
           options={[{ value: "itineraries", label: t("itineraries") }, { value: "places", label: t("places") }]}
-          onChange={onTabChange}
-          />
+          sx={{
+            bgcolor: "action.hover",
+            "& [data-segment-surface]": { display: "none" },
+            "& [data-segment-indicator]": { boxShadow: "none" },
+            "& [data-segment] .MuiTypography-root": { whiteSpace: "normal", fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25 },
+          }}
+          onChange={onTabChange} />
+      </Box>
+      <Box id="explore-results" hidden={collapsed} sx={{ display: collapsed ? "none" : "flex", minHeight: 0, flex: 1, flexDirection: "column" }}>
+        <Box hidden={tab !== "itineraries"} sx={resultsSx}>
+          {!collapsed && <ExploreFilters tab="itineraries" model={model} search={search} />}
+          <Box sx={listSx}>
+            <PublishedTripPicker model={model} onChoose={onChooseTrip} />
+          </Box>
+        </Box>
+        <Box hidden={tab !== "places"} sx={resultsSx}>
+          {!collapsed && <ExploreFilters tab="places" model={model} search={search} />}
+          <Box sx={listSx}>
+            <ExplorePlaceSuggestions onChoose={onChoosePlace} search={search} onAdd={onAdd} />
+          </Box>
+        </Box>
       </Box>
     </Stack>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Autocomplete,
@@ -20,19 +21,25 @@ import type { MapPlacePrediction } from "@/base/types/maps";
 import type useExploreMapSearch from "../hooks/useExploreMapSearch";
 import { compactSearchFieldSx } from "@/base/theme/control-density";
 interface ExploreMapSearchProps {
+  showDropdown: boolean;
   model: ReturnType<typeof useExploreMapSearch>;
   onInput: (text: string) => void;
   onChoose: (prediction: MapPlacePrediction) => void;
 }
 export default function ExploreMapSearch({
   model,
+  showDropdown,
   onInput,
   onChoose,
 }: ExploreMapSearchProps) {
   const t = useTranslations("explore");
+  const [open, setOpen] = useState(false);
   return (
     <Stack spacing={0.5} useFlexGap sx={{ pointerEvents: "auto", minWidth: 0 }}>
       <Autocomplete<MapPlacePrediction, false, false, true>
+        open={showDropdown && open}
+        onOpen={() => setOpen(showDropdown)}
+        onClose={() => setOpen(false)}
         freeSolo
         size="small"
         slots={{ paper: AppMapSearchPaper }}
@@ -146,7 +153,7 @@ export default function ExploreMapSearch({
           />
         )}
       />
-      {model.loginRequired && (
+      {showDropdown && model.loginRequired && (
         <AppButton
           component={Link}
           href="/login?returnTo=%2Fexplore"

@@ -31,6 +31,7 @@ const ExploreItineraryCategories = ({ categories }: ExploreItineraryCategoriesPr
     if (!container || !measurement) return;
     const measure = () => {
       const available = container.getBoundingClientRect().width;
+      if (!available) return;
       const widths = Array.from(measurement.children, (child) => child.getBoundingClientRect().width);
       const total = widths.reduce((sum, width) => sum + width, 0) + Math.max(0, widths.length - 1) * GAP;
       let count = 0;
@@ -54,7 +55,7 @@ const ExploreItineraryCategories = ({ categories }: ExploreItineraryCategoriesPr
 
   const hidden = categories.slice(visibleCount);
   return <ClickAwayListener onClickAway={() => setOpen(false)}>
-    <Box sx={{ minWidth: 0, px: { xs: 1, md: 1.5 } }}>
+    <Box sx={{ minWidth: 0, mt: 0.75 }}>
       <Stack ref={row} direction="row" spacing={0.5} useFlexGap sx={{ minWidth: 0, alignItems: "center" }}>
         {categories.slice(0, visibleCount).map(category => <AppCategoryChip key={category} category={category} sx={chipSx} />)}
         {hidden.length > 0 && <Tooltip open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)}

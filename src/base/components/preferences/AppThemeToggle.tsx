@@ -1,40 +1,60 @@
 'use client';
 
 import { ButtonBase } from '@mui/material';
+import styles from './AppThemeToggle.module.css';
 
-/** A single accessible switch; the landscape is decorative SVG, not separate controls. */
 interface AppThemeToggleProps {
-  dark: boolean; label: string; disabled?: boolean; onChange: (dark: boolean) => void;
+  dark: boolean;
+  label: string;
+  disabled?: boolean;
+  onChange: (dark: boolean) => void;
 }
 
 export default function AppThemeToggle({ dark, label, disabled = false, onChange }: AppThemeToggleProps) {
-  return <ButtonBase role="switch" aria-checked={dark} aria-label={label} disabled={disabled}
-    onClick={() => onChange(!dark)}
-    sx={{ width: 76, height: 44, flexShrink: 0, borderRadius: '999px', overflow: 'hidden',
-      '--theme-toggle-sky': theme => theme.palette.primary.light,
-      '--theme-toggle-night': '#091728',
-      '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 },
-      '& .theme-thumb, & .theme-day, & .theme-night': { transition: 'transform 260ms ease, opacity 260ms ease' },
-      '@media (prefers-reduced-motion: reduce)': { '& *': { transition: 'none !important' } },
-    }}>
-    <svg width="72" height="33" viewBox="0 0 104 48" aria-hidden="true" focusable="false">
-      <rect width="104" height="48" rx="24" fill={dark ? 'var(--theme-toggle-night)' : 'var(--theme-toggle-sky)'} />
-      <g className="theme-day" opacity={dark ? 0 : 1}>
-        <circle cx="24" cy="24" r="43" fill="#fff" opacity=".12" />
-        <circle cx="24" cy="24" r="33" fill="#fff" opacity=".12" />
-        <path d="M52 43c-2-7 4-12 10-10 1-11 17-14 21-3 7-2 14 4 13 11h8v7H45v-5z" fill="#d8eeff" />
-        <path d="M74 13c0-6 8-8 11-3 6-2 11 3 10 7h9v6H68c-5-5 0-10 6-10z" fill="#e6f5ff" opacity=".85" />
-      </g>
-      <g className="theme-night" opacity={dark ? 1 : 0}>
-        <circle cx="80" cy="24" r="44" fill="#fff" opacity=".08" />
-        <circle cx="80" cy="24" r="34" fill="#fff" opacity=".08" />
-        <path d="m18 9 1.2 3.8L23 14l-3.8 1.2L18 19l-1.2-3.8L13 14l3.8-1.2zM38 29l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM14 35l.8 2.2L17 38l-2.2.8L14 41l-.8-2.2L11 38l2.2-.8z" fill="#fff" />
-        <circle cx="31" cy="17" r=".8" fill="#fff" /><circle cx="49" cy="12" r=".9" fill="#fff" />
-      </g>
-      <g className="theme-thumb" style={{ transform: `translateX(${dark ? 56 : 0}px)` }}>
-        <circle cx="24" cy="24" r="20" fill={dark ? '#d9e0e5' : '#ffcf54'} stroke={dark ? '#f4f7f9' : '#ffe49b'} />
-        {dark && <g fill="#aebbc4" opacity=".7"><circle cx="18" cy="19" r="4" /><circle cx="30" cy="28" r="3" /><circle cx="21" cy="34" r="2" /></g>}
-      </g>
-    </svg>
-  </ButtonBase>;
+  return (
+    <ButtonBase
+      role="switch"
+      aria-checked={dark}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!dark)}
+      sx={{
+        width: 'clamp(68px, 20vw, 84px)',
+        height: 44,
+        flexShrink: 0,
+        borderRadius: '999px',
+        '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 },
+      }}
+    >
+      <svg className={styles.sky} viewBox="0 0 104 48" aria-hidden="true" focusable="false">
+        <g fill="#fff">
+          <g className={styles.clouds}>
+            <path opacity=".65" d="M45 48v-8q4-7 12-5a10 10 0 0 1 19-4q8-3 13 3l15-1v15z" />
+            <path opacity=".85" d="M69 20a5 5 0 0 1 5-6 7 7 0 0 1 13-1 5 5 0 0 1 6 7z" />
+          </g>
+          <path className={styles.foreground} d="M50 48a10 10 0 0 1 14-7 10 10 0 0 1 15-5 12 12 0 0 1 17-9q6-5 12-3v24z" />
+          <g className={styles.stars}>
+            <path d="M18 8q1 6 6 6-5 1-6 6-1-5-6-6 5 0 6-6Z" />
+            <path d="M39 25q1 5 5 5-4 1-5 5-1-4-5-5 4 0 5-5Z" />
+            <path d="M50 8q.5 4 4 4-3.5.5-4 4-.5-3.5-4-4 3.5 0 4-4Z" />
+            <circle cx="15" cy="31" r="1.4" />
+            <circle cx="32" cy="16" r="1.2" />
+            <circle cx="26" cy="38" r="1" />
+            <circle cx="56" cy="25" r=".9" />
+          </g>
+        </g>
+        <g className={styles.orbit}>
+          <circle cx="24" cy="24" r="42" fill="#fff" opacity=".09" />
+          <circle cx="24" cy="24" r="32" fill="#fff" opacity=".13" />
+          <circle cx="24" cy="26" r="20" fill="#17264a" opacity=".16" />
+          <circle className={styles.disc} cx="24" cy="24" r="19" strokeWidth="2" />
+          <g className={styles.craters} fill="#aab9d1">
+            <circle cx="17" cy="19" r="4.5" />
+            <circle cx="30" cy="28" r="3.5" />
+            <circle cx="20" cy="34" r="2" />
+          </g>
+        </g>
+      </svg>
+    </ButtonBase>
+  );
 }

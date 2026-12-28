@@ -457,7 +457,10 @@ function PlaceMapRenderer({
       {
         padding: {
           top: Math.min(88, map.getCanvas().clientHeight / 4),
-          bottom: Math.min(180, map.getCanvas().clientHeight / 3),
+          bottom: Math.min(
+            Math.max(Math.min(180, map.getCanvas().clientHeight / 3), locationInset.current + 24),
+            Math.max(0, map.getCanvas().clientHeight - 160),
+          ),
           left: 40,
           right: 40,
         },

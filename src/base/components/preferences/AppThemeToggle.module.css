@@ -1,0 +1,71 @@
+.sky {
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: var(--day, #459fe0);
+  box-shadow: inset 0 2px 4px rgb(9 34 75 / 22%);
+}
+
+.disc {
+  fill: #ffcc40;
+  stroke: #ffe795;
+}
+
+.craters,
+.stars > * {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(.25);
+}
+
+.craters {
+  transform: rotate(-75deg) scale(.6);
+}
+
+[aria-checked='true'] > .sky {
+  background-color: var(--night, #142344);
+}
+
+[aria-checked='true'] > .sky .orbit {
+  transform: translateX(56px);
+}
+
+[aria-checked='true'] > .sky .disc {
+  fill: #e2eaf5;
+  stroke: #f8fbff;
+}
+
+[aria-checked='true'] > .sky .clouds,
+[aria-checked='true'] > .sky .foreground {
+  opacity: 0;
+  transform: translate(18px, 14px);
+}
+
+[aria-checked='true'] > .sky .foreground {
+  transform: translate(32px, 20px);
+}
+
+[aria-checked='true'] > .sky .craters,
+[aria-checked='true'] > .sky .stars > * {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky { transition: background-color 420ms ease; }
+  .orbit { transition: transform 460ms cubic-bezier(.4, 0, .2, 1); }
+  .disc { transition: fill 360ms ease, stroke 360ms ease; }
+  .craters { transition: transform 460ms ease, opacity 320ms ease; }
+  .clouds { transition: transform 460ms ease, opacity 320ms ease; }
+  .foreground { transition: transform 350ms ease, opacity 240ms ease; }
+
+  .stars > * {
+    transition: transform 240ms ease-out, opacity 160ms ease;
+  }
+
+  [aria-checked='true'] > .sky .stars > * { transition-delay: 140ms; }
+  [aria-checked='true'] > .sky .stars > :nth-child(2n) { transition-delay: 210ms; }
+  [aria-checked='true'] > .sky .stars > :nth-child(3n) { transition-delay: 270ms; }
+}

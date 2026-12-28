@@ -272,6 +272,8 @@ const AppSelectControl = ({
         {...menu}
         value={value ?? ''}
         onChange={onChange}
+        displayEmpty={Boolean(emptyLabel) || selectProps.displayEmpty}
+        inputProps={{ 'aria-label': label, ...selectProps.inputProps }}
         size="small"
         fullWidth={fullWidth ?? false}
         IconComponent={KeyboardArrowDownRoundedIcon}
@@ -296,7 +298,7 @@ const AppSelectControl = ({
                       )?.label ?? String(item),
                   )
                   .join(', ')
-              : selectedOption?.label || String(selected)}
+              : selected === '' && emptyLabel ? emptyLabel : selectedOption?.label || String(selected)}
           </Box>
         )}
         MenuProps={compactMenuProps}

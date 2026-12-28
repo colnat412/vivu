@@ -1,12 +1,12 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Chip, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import AppEditIcon from '@/base/components/ui/AppEditIcon';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import { useTranslations } from 'next-intl';
-import { AppActionMenu, AppCard } from '@/base/components/ui';
-import TemplateBanner from './TemplateBanner';
+import { AppActionMenu } from '@/base/components/ui';
+import TemplateCard from './TemplateCard';
 import type { TemplateCardData } from '../types';
 
 interface MyTemplateCardProps {
@@ -23,127 +23,65 @@ const MyTemplateCard = ({
   const t = useTranslations('planTemplate');
   const router = useRouter();
   const published = template.status === 'PUBLISHED';
-  const previewTextSx = {
-    display: '-webkit-box',
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: 'vertical',
-    overflow: 'hidden',
-  } as const;
+  const location = template.destination?.trim() || template.description?.trim();
   return (
-    <AppCard
-      component="article"
-      sx={{
-        p: { xs: 1.5, sm: 1.75 },
-        width: '100%',
-        height: '100%',
-        borderRadius: 'var(--app-radius-card)',
-        minWidth: 0,
-        overflowWrap: 'anywhere',
-      }}
-    >
-      <Stack spacing={1.5}>
-        <TemplateBanner src={template.coverUrl} title={template.title} compact />
-        <Stack
-          direction="row"
-          useFlexGap
-          spacing={1}
-          sx={{
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            minWidth: 0,
-          }}
-        >
-          <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
-            <Typography
-              component="h2"
-              title={template.title}
-              sx={{ fontSize: '14px', fontWeight: 700, ...previewTextSx }}
-            >
-              {template.title}
+    <Stack spacing={0.75} sx={{ minWidth: 0 }}>
+      <TemplateCard
+        template={template}
+        management={{
+          header: (
+            <Stack data-liquid-skip direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', pl: 1, minHeight: 44 }}>
+              <Box component="span" sx={{
+                display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, px: 0.75, py: 0.5,
+                bgcolor: 'rgb(0 0 0 / 62%)', borderRadius: 'var(--app-radius-small)',
+                fontSize: 11, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere',
+                '&::before': { content: '""', width: 6, height: 6, flexShrink: 0, borderRadius: '50%',
+                  bgcolor: published ? 'success.light' : 'grey.400' },
+              }}>
+                {t(published ? 'statusPublished' : 'statusUnpublished')}
+              </Box>
+              {(template.sourceTripId || published) && (
+                <AppActionMenu
+                  ariaLabel={t('templateActions', { title: template.title })}
+                  sheetTitle={template.title}
+                  minTouchTarget
+                  triggerSx={{
+                    color: 'inherit', flexShrink: 0,
+                    '&:hover': { color: 'inherit', bgcolor: 'rgb(0 0 0 / 48%)' },
+                    '& .MuiSvgIcon-root': { bgcolor: 'rgb(0 0 0 / 42%)', borderRadius: 'var(--app-radius-control)', p: 0.5, fontSize: 30 },
+                  }}
+                  items={[
+                    ...(template.sourceTripId ? [{
+                      id: 'edit',
+                      label: t(published ? 'edit' : 'republish'),
+                      icon: <AppEditIcon fontSize="small" />,
+                      onClick: () => router.push(`/plan?tripId=${encodeURIComponent(template.sourceTripId!)}&publish=1`),
+                    }] : []),
+                    ...(published ? [{
+                      id: 'unpublish',
+                      label: t('unpublish'),
+                      icon: <VisibilityOffOutlinedIcon fontSize="small" />,
+                      disabled: isUnpublishing,
+                      danger: true,
+                      onClick: () => onUnpublish(template.id),
+                    }] : []),
+                  ]}
+                />
+              )}
+            </Stack>
+          ),
+          details: location && (
+            <Typography noWrap title={location} sx={{ fontSize: 12, lineHeight: 1.4, color: 'inherit' }}>
+              {location}
             </Typography>
-            <Chip
-              size="small"
-              variant={published ? 'outlined' : 'filled'}
-              color={published ? 'success' : 'default'}
-              label={t(published ? 'statusPublished' : 'statusUnpublished')}
-              sx={(theme) => ({
-                alignSelf: 'flex-start',
-                height: 'auto',
-                minHeight: 24,
-                maxWidth: '100%',
-                fontSize: '12px',
-                '& .MuiChip-label': {
-                  py: 0.25,
-                  whiteSpace: 'normal',
-                  overflowWrap: 'anywhere',
-                },
-                ...theme.applyStyles(
-                  'dark',
-                  published
-                    ? {
-                        color: (theme.vars?.palette ?? theme.palette).success
-                          .light,
-                        borderColor: (theme.vars?.palette ?? theme.palette)
-                          .success.light,
-                      }
-                    : {},
-                ),
-              })}
-            />
-          </Stack>
-          {(template.sourceTripId || published) && (
-            <AppActionMenu
-              ariaLabel={t('templateActions', { title: template.title })}
-              sheetTitle={template.title}
-              minTouchTarget
-              items={[
-                ...(template.sourceTripId ? [{
-                  id: 'edit',
-                  label: t(published ? 'edit' : 'republish'),
-                  icon: <AppEditIcon fontSize="small" />,
-                  onClick: () => router.push(`/plan?tripId=${encodeURIComponent(template.sourceTripId!)}&publish=1`),
-                }] : []),
-                ...(published ? [{
-                  id: 'unpublish',
-                  label: t('unpublish'),
-                  icon: <VisibilityOffOutlinedIcon fontSize="small" />,
-                  disabled: isUnpublishing,
-                  danger: true,
-                  onClick: () => onUnpublish(template.id),
-                }] : []),
-              ]}
-            />
-          )}
-        </Stack>
-        {template.destination && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            title={template.destination}
-            sx={previewTextSx}
-          >
-            {template.destination}
-          </Typography>
-        )}
-        <Stack
-          direction="row"
-          useFlexGap
-          spacing={1.5}
-          sx={{ flexWrap: 'wrap' }}
-        >
-          <Typography variant="caption" color="text.secondary">
-            {t('summary', {
-              days: template.durationDays,
-              activities: template.activityCount,
-            })}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('myUsage', { count: template.usageCount })}
-          </Typography>
-        </Stack>
-
+          ),
+        }}
+      />
+      <Stack sx={{ px: 0.5, fontSize: 12, lineHeight: 1.5, color: 'text.secondary', overflowWrap: 'anywhere' }}>
+        <span>{t('summary', { days: template.durationDays, activities: template.activityCount })}</span>
+        <span>{t('myUsage', { count: template.usageCount })}</span>
       </Stack>
-    </AppCard>
+    </Stack>
   );
 };
 export default MyTemplateCard;

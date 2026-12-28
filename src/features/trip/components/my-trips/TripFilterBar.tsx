@@ -141,8 +141,9 @@ const TripFilterBar = ({
 
         <AppSelect
           mobilePresentation="dropdown"
-          variantType="filter"
+          variantType="compact"
           label={t('allCurrencies')}
+          emptyLabel={t('allCurrencies')}
           value={currency}
           options={currencyOptions}
           onChange={(e) =>
@@ -150,9 +151,6 @@ const TripFilterBar = ({
           }
           sx={{
             width: { xs: 104, sm: 128, md: 144 }, minWidth: 0, flexShrink: 0,
-            height: 36, minHeight: 36, fontSize: 12,
-            '& .MuiSelect-select': { fontSize: 12 },
-            '& .MuiSelect-icon': { fontSize: 16 },
           }}
         />
       </Box>

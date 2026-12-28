@@ -142,7 +142,16 @@ const appTheme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           borderRadius: 'var(--app-radius-small)',
-          '&.Mui-selected, &.Mui-selected.Mui-focusVisible': dropdownSelectedSurface(theme),
+          // Clock cells also render as MenuItem, but keep a solid selection while focused.
+          '&:where(:not(.MuiMultiSectionDigitalClockSection-item))': {
+            '&.Mui-selected, &.Mui-selected.Mui-focusVisible': dropdownSelectedSurface(theme),
+          },
+          '&.MuiMultiSectionDigitalClockSection-item.Mui-selected': {
+            ...selectedSurface(theme),
+            '&.Mui-focusVisible, &:focus-visible': {
+              outline: '2px solid currentColor', outlineOffset: -3,
+            },
+          },
         }),
       },
     },
