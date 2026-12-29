@@ -3,19 +3,23 @@ import { useMemo, useState } from "react";
 import {
   Box,
   IconButton,
+  InputAdornment,
   Stack,
   Typography,
   Tooltip,
 } from "@mui/material";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import { compactSearchFieldSx } from "@/base/theme/control-density";
+import ExploreFilters from "./ExploreFilters";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import MyLocationRoundedIcon from "@mui/icons-material/MyLocationRounded";
 import AddLocationAltOutlinedIcon from "@mui/icons-material/AddLocationAltOutlined";
 import { useTranslations } from "next-intl";
-import { AppButton, AppLoadingIndicator, AppSegmentedControl, AppToast } from "@/base/components/ui";
+import { AppButton, AppLoadingIndicator, AppTextField, AppToast } from "@/base/components/ui";
 import AppPlaceMap, {
   type PlaceMapPin,
 } from "@/base/components/ui/AppPlaceMap";
-import type { MapCoordinates, MapPlacePrediction } from "@/base/types/maps";
+import type { MapPlacePrediction } from "@/base/types/maps";
 import TemplateExploreSheet, {
   type TemplateActivityMapPin,
 } from "@/features/plan-template/components/TemplateExploreSheet";
@@ -24,7 +28,7 @@ import AddTemplatePlaceDialog, {
 } from "@/features/plan-template/components/AddTemplatePlaceDialog";
 import useExplorePlaces from "../hooks/useExplorePlaces";
 import useExploreMapSearch from "../hooks/useExploreMapSearch";
-import useExploreLocation from "../hooks/useExploreLocation";
+import useDeviceLocation from "@/base/hooks/use-device-location";
 import type { ExploreItinerary, ExploreMapSelection } from "../types";
 import ExploreMapSearch from "./ExploreMapSearch";
 import ExploreBrowseSheet from "./ExploreBrowseSheet";
@@ -35,11 +39,16 @@ const ignorePanelInset = () => undefined;
 export default function ExploreView() {
   const t = useTranslations("explore");
   const model = useExplorePlaces();
-  const search = useExploreMapSearch();
-  const location = useExploreLocation();
+  const location = useDeviceLocation();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [tab, setTab] = useState<"itineraries" | "places">("itineraries");
-  const [suggestions, setSuggestions] = useState<{ places: MapPlacePrediction[]; category: ActivityCategory }>({ places: [], category: "OTHER" });
+  const [tab, setCurrentTab] = useState<"itineraries" | "places">("itineraries");
+  const [placesLoaded, setPlacesLoaded] = useState(false);
+  const setTab = (value: typeof tab) => {
+    if (value === "places") setPlacesLoaded(true);
+    setCurrentTab(value);
+  };
+  const [level, setLevel] = useState<"peek" | "half" | "full">("half");
+  const search = useExploreMapSearch(placesLoaded);
   const [placeCategory, setPlaceCategory] = useState<ActivityCategory>("OTHER");
   const [dayPins, setDayPins] = useState<TemplateActivityMapPin[]>([]);
   const [selectedStopId, setSelectedStopId] = useState("");
@@ -60,18 +69,21 @@ export default function ExploreView() {
       }
     : pickedPlace?.activity;
   const pins = useMemo(() => {
-    const suggestedPins = suggestions.places.flatMap((prediction) => {
+    if (sheetOpen && model.selected) return dayPins;
+    if (tab === "itineraries" && !place) return model.pins;
+    const suggestedPins = search.options.flatMap((prediction) => {
+      if (search.chosen?.placeId === prediction.placeId && place) return [];
       const point = prediction.coordinates;
       return point && Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 85 &&
         Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180
         ? [{ ...point, id: `suggestion:${prediction.source}:${prediction.placeId}`, title: prediction.mainText || prediction.description }]
         : [];
     });
-    const visible = sheetOpen && model.selected ? dayPins : tab === "itineraries" ? model.pins : suggestedPins;
+    const visible = tab === "itineraries" ? model.pins : suggestedPins;
     return place && !visible.some((pin) => pin.id === place.id)
       ? [...visible, place]
       : visible;
-  }, [sheetOpen, model.selected, dayPins, model.pins, place, tab, suggestions]);
+  }, [sheetOpen, model.selected, dayPins, model.pins, place, tab, search.options, search.chosen]);
   const chooseTrip = (trip: ExploreItinerary) => {
     setTab("itineraries");
     if (model.selected?.id === trip.id) {
@@ -109,9 +121,9 @@ export default function ExploreView() {
     setFocusVersion((value) => value + 1);
   };
   const selectPin = (id: string) => {
-    const suggestion = suggestions.places.find((prediction) => `suggestion:${prediction.source}:${prediction.placeId}` === id);
+    const suggestion = search.options.find((prediction) => `suggestion:${prediction.source}:${prediction.placeId}` === id);
     if (suggestion && tab === "places") {
-      choosePrediction(suggestion, suggestions.category);
+      choosePrediction(suggestion, search.category);
       return;
     }
     if (place?.id === id) {
@@ -134,25 +146,11 @@ export default function ExploreView() {
     const trip = model.items.find((item) => item.id === id);
     if (trip) chooseTrip(trip);
   };
-  const pickPosition = (coordinates: MapCoordinates) => {
-    const location = `${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}`;
-    search.clear();
-    model.setSelectedId(null);
-    setTripFocus(null);
-    setSheetOpen(false);
-    setPlaceCardOpen(true);
-    setPickedPlace({
-      id: `position:${location}`,
-      title: t("pickedPosition"),
-      description: location,
-      ...coordinates,
-      activity: { title: t("pickedPosition"), location, category: "OTHER" },
-    });
-  };
   const selection = search.chosen
     ? search.selection
     : (pickedPlace ?? tripFocus);
   const browsing = !sheetOpen && !placeCardOpen;
+  const searchTrips = tab === "itineraries" && !placeCardOpen;
   return (
     <Box
       sx={{
@@ -168,7 +166,7 @@ export default function ExploreView() {
           position: "absolute",
           inset: 0,
           display: "flex",
-          "& .maplibregl-ctrl-bottom-right": {
+          "& .maplibregl-ctrl-bottom-right, & .vietmapgl-ctrl-bottom-right": {
             bottom: "calc(var(--app-bottom-navigation-space, 0px) + 8px)",
           },
         }}
@@ -177,11 +175,18 @@ export default function ExploreView() {
           pins={pins}
           selected={selection}
           focusVersion={focusVersion}
+          fitVersion={browsing && !selection && level !== "full" ? (level === "peek" ? 2 : 1) : 0}
           bottomInset={placeCardOpen ? 0 : panelInset}
           currentLocation={location.coordinates}
           locationVersion={location.version}
+          labelMinZoom={level === "peek" ? 7 : 11}
+          pinVariant="badge"
           onSelect={selectPin}
-          onPick={pickPosition}
+          onVenue={({ name, latitude, longitude }) => choosePrediction({
+            placeId: `poi:${latitude},${longitude}:${name}`,
+            mainText: name, description: name, secondaryText: "", source: "vietmap",
+            coordinates: { latitude, longitude },
+          })}
         />
       </Box>
       <Box
@@ -195,51 +200,77 @@ export default function ExploreView() {
           pt: "calc(12px + env(safe-area-inset-top, 0px))",
         }}
       >
-        <Stack direction="row" spacing={1} useFlexGap sx={{ minWidth: 0, alignItems: "flex-start" }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-          <ExploreMapSearch model={search} onChoose={choosePrediction} onInput={(text) => {
-            if (search.selection) setPickedPlace(search.selection);
-            setPlaceCardOpen(false);
-            search.changeSearch(text);
-          }} />
-          </Box>
-          {tab === "itineraries" && <Box sx={{ display: { xs: "none", md: "flex" } }}>
-            <Tooltip title={t(location.locating ? "locating" : "currentLocation")}>
-              <span style={{ display: "flex" }}><IconButton aria-label={t(location.locating ? "locating" : "currentLocation")}
-                aria-busy={location.locating} disabled={location.locating} onClick={location.locate}
-                sx={{ ...compactTouchTarget, width: 36, height: 36, minWidth: 36, minHeight: 36, p: 0.5, bgcolor: "background.paper", border: 1, borderColor: "divider",
-                  "&::before": { ...compactTouchTarget["&::before"], top: -4, bottom: -4, insetInline: -4 },
-                  borderRadius: "var(--app-radius-control)", "&:hover, &.Mui-disabled": { bgcolor: "background.paper" } }}>
-                {location.locating ? <AppLoadingIndicator /> : <MyLocationRoundedIcon sx={{ fontSize: 18 }} />}
-              </IconButton></span>
-            </Tooltip>
-          </Box>}
-        </Stack>
+        <Box hidden={!searchTrips}>
+          <AppTextField placeholder={t("searchPublished")} size="small" variantType="search" fullWidth
+            value={model.search} onChange={event => {
+              if (sheetOpen) {
+                setSheetOpen(false);
+                model.setSelectedId(null);
+                setTripFocus(null);
+                setPickedPlace(null);
+              }
+              model.changeSearch(event.target.value);
+            }}
+            slotProps={{
+              htmlInput: { maxLength: 200, "aria-label": t("searchPublished") },
+              input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: "text.secondary", fontSize: 18 }} /></InputAdornment> },
+            }} sx={compactSearchFieldSx} />
+        </Box>
+        <Box hidden={searchTrips}>
+          <ExploreMapSearch model={search} showDropdown={!searchTrips && (!browsing || level === "peek")}
+            onChoose={prediction => choosePrediction(prediction, search.category)}
+            onInput={text => {
+              if (sheetOpen) {
+                setSheetOpen(false);
+                model.setSelectedId(null);
+                setTripFocus(null);
+              }
+              setTab("places");
+              setPickedPlace(null);
+              setPlaceCardOpen(false);
+              search.changeSearch(text);
+            }} />
+        </Box>
+        {browsing && level === "peek" && <ExploreFilters tab={tab} model={model} search={search} floating />}
       </Box>
+      {browsing && level !== "full" && (
+        <Box sx={{
+          position: "absolute", right: 16,
+          top: level === "peek" ? "calc(122px + env(safe-area-inset-top, 0px))" : "calc(76px + env(safe-area-inset-top, 0px))",
+        }}>
+          <Tooltip title={t(location.locating ? "locating" : "currentLocation")}>
+            <span style={{ display: "flex" }}><IconButton aria-label={t(location.locating ? "locating" : "currentLocation")}
+              aria-busy={location.locating} disabled={location.locating} onClick={() => { setLevel("peek"); location.locate(); }}
+              sx={{ ...compactTouchTarget, width: 36, height: 36, minWidth: 36, minHeight: 36, p: 0.5, bgcolor: "background.paper", border: 1, borderColor: "divider",
+                "&::before": { ...compactTouchTarget["&::before"], top: -4, bottom: -4, insetInline: -4 },
+                borderRadius: "var(--app-radius-control)", "&:hover, &.Mui-disabled": { bgcolor: "background.paper" } }}>
+              {location.locating ? <AppLoadingIndicator /> : <MyLocationRoundedIcon sx={{ fontSize: 18 }} />}
+            </IconButton></span>
+          </Tooltip>
+        </Box>
+      )}
       <Stack
         spacing={1}
         useFlexGap
         sx={{
           position: "absolute",
-          bottom: {
-            xs: "calc(var(--app-bottom-navigation-space, 0px) + 12px)",
-            md: !sheetOpen && !placeCardOpen ? "calc(var(--app-bottom-navigation-space, 0px) + 72px)" : "calc(var(--app-bottom-navigation-space, 0px) + 12px)",
-          },
+          bottom: "calc(var(--app-bottom-navigation-space, 0px) + 12px)",
+          ...(browsing && { top: "calc(68px + env(safe-area-inset-top, 0px))", justifyContent: "flex-end" }),
           left: 12,
           right: { xs: 12, md: browsing ? 12 : "auto" },
           width: { md: browsing ? "auto" : 408 },
-          maxHeight:
-            { xs: "calc(100% - 80px - var(--app-bottom-navigation-space, 0px) - env(safe-area-inset-top, 0px))",
-              md: `calc(100% - ${!sheetOpen && !placeCardOpen ? 140 : 80}px - var(--app-bottom-navigation-space, 0px) - env(safe-area-inset-top, 0px))` },
+          maxHeight: "calc(100% - 80px - var(--app-bottom-navigation-space, 0px) - env(safe-area-inset-top, 0px))",
           minWidth: 0,
           pointerEvents: "none",
         }}
       >
-        <ExploreBrowseSheet visible={!sheetOpen && !placeCardOpen}
-          tab={tab} onTabChange={setTab}
-          onSuggestionsChange={setSuggestions}
+        <ExploreBrowseSheet visible={browsing}
+          tab={tab} onTabChange={value => {
+            setTab(value);
+            setPickedPlace(null);
+          }}
+          level={level} onLevelChange={setLevel} search={search} onAdd={setPlaceToAdd}
           model={model} onChooseTrip={chooseTrip}
-          onLocate={location.locate} locating={location.locating}
           onChoosePlace={choosePrediction} onPanelInsetChange={setPanelInset} />
         {model.selected && (
           <TemplateExploreSheet
@@ -303,12 +334,14 @@ export default function ExploreView() {
                   color="text.secondary"
                   sx={{ overflowWrap: "anywhere" }}
                 >
-                  {seed.location}
+                  {seed.location === seed.title && place
+                    ? `${place.latitude.toFixed(6)}, ${place.longitude.toFixed(6)}`
+                    : seed.location}
                 </Typography>
               </Stack>
               <IconButton
                 aria-label={t("closePlace")}
-                onClick={() => setPlaceCardOpen(false)}
+                onClick={() => { setPlaceCardOpen(false); search.closePreview(); setPickedPlace(null); }}
                 sx={{ width: 44, height: 44, flexShrink: 0 }}
               >
                 <CloseRoundedIcon />
@@ -318,24 +351,17 @@ export default function ExploreView() {
             <AppButton
               intent="primary"
               startIcon={<AddLocationAltOutlinedIcon />}
-              onClick={() => setPlaceToAdd(seed)}
+              disabled={search.resolving}
+              onClick={() => setPlaceToAdd({
+                ...seed,
+                pin: place ? { latitude: place.latitude, longitude: place.longitude } : undefined,
+              })}
             >
               {t("addToCurrentPlan")}
             </AppButton>
           </Stack>
         )}
       </Stack>
-      {!sheetOpen && !placeCardOpen && <Box sx={{
-        display: { xs: "none", md: "flex" }, position: "absolute", left: 0, right: 0,
-        bottom: "calc(var(--app-bottom-navigation-space, 0px) + 12px)",
-        justifyContent: "center", pointerEvents: "none",
-      }}>
-        <Box sx={{ width: 320, maxWidth: "100%", pointerEvents: "auto" }}>
-          <AppSegmentedControl value={tab} label={t("discover")}
-            options={[{ value: "itineraries", label: t("itineraries") }, { value: "places", label: t("places") }]}
-            onChange={setTab} />
-        </Box>
-      </Box>}
       <AppToast open={Boolean(location.error)} message={location.error ? t(location.error) : ""}
         severity="error" onClose={location.clearError} />
       {placeToAdd && (

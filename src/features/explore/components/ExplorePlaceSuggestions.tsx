@@ -1,63 +1,76 @@
 "use client";
-import { useEffect } from "react";
+
 import Link from "next/link";
-import { ButtonBase, Stack, Typography } from "@mui/material";
-import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
+import { Box, ButtonBase, IconButton, Stack, Typography } from "@mui/material";
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import { useTranslations } from "next-intl";
 import { AppButton, AppEmptyState, AppLoadingState } from "@/base/components/ui";
 import { CATEGORY_CONFIG, type ActivityCategory } from "@/base/constants";
 import { useOptionalUserContext } from "@/features/user/context/UserContext";
 import { useOptionalTripContext } from "@/features/trip/context/TripContext";
-import useActivityDiscovery from "@/features/plan/hooks/useActivityDiscovery";
+import PlaceThumbnail, { PhotoCredits, usePlacePhotos } from "@/features/trip/components/PlaceThumbnail";
 import type { MapPlacePrediction } from "@/base/types/maps";
+import type { TemplatePlaceSeed } from "@/features/plan-template/components/AddTemplatePlaceDialog";
+import type useExploreMapSearch from "../hooks/useExploreMapSearch";
+import ExploreTripTarget from "./ExploreTripTarget";
 
 interface Props {
-  active: boolean;
-  onSuggestionsChange: (value: { places: MapPlacePrediction[]; category: ActivityCategory }) => void;
+  search: ReturnType<typeof useExploreMapSearch>;
   onChoose: (place: MapPlacePrediction, category: ActivityCategory) => void;
+  onAdd: (place: TemplatePlaceSeed) => void;
 }
 
-const ExplorePlaceSuggestions = ({ active, onChoose, onSuggestionsChange }: Props) => {
+export default function ExplorePlaceSuggestions({ search, onChoose, onAdd }: Props) {
   const t = useTranslations("explore");
   const account = useOptionalUserContext();
   const trip = useOptionalTripContext()?.activeTrip;
-  const destination = trip?.destination ?? "";
-  const category: ActivityCategory = "SIGHTSEEING";
-  const result = useActivityDiscovery(destination, category, "", !account?.user || !active);
-  const suggestionsKey = JSON.stringify({ places: active ? result.options : [], category });
-  useEffect(() => {
-    onSuggestionsChange(JSON.parse(suggestionsKey));
-  }, [suggestionsKey, onSuggestionsChange]);
+  const { category, destination, options, term } = search;
+  const config = CATEGORY_CONFIG[category];
+  const photos = usePlacePhotos(options.map(place => place.mainText), destination || term);
   return (
-    <Stack spacing={1} useFlexGap sx={{ minWidth: 0 }}>
-      {destination.trim().length < 2 ? <AppEmptyState compact title={t("tripDestinationRequired")} />
-        : account?.isLoading ? <AppLoadingState local />
+    <Stack spacing={1} useFlexGap sx={{ minWidth: 0, pt: 0.5 }}>
+      {trip && <ExploreTripTarget />}
+      {account?.isLoading ? <AppLoadingState local />
         : !account?.user ? <AppButton component={Link} href="/login?returnTo=%2Fexplore">{t("mapSearchLogin")}</AppButton>
-        : result.loading ? <AppLoadingState local />
-        : result.error ? <Stack spacing={1} useFlexGap><Typography role="status">{t("mapSearchFailed")}</Typography>
-          <AppButton intent="secondary" onClick={() => void result.refetch()}>{t("retry")}</AppButton></Stack>
-        : !result.options.length ? <AppEmptyState compact title={t("noMapResults")} />
-        : <Stack direction="row" spacing={1} useFlexGap role="region" aria-label={t("discoverPlaces")} tabIndex={0}
-          sx={{ overflowX: "auto", minWidth: 0, pb: 0.5, scrollSnapType: "x proximity", overscrollBehaviorX: "contain",
-            "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 } }}>
-        {result.options.map((place) => (
-          <ButtonBase key={`${place.source}:${place.placeId}`} onClick={() => onChoose(place, category)}
-            sx={{ p: 1, gap: 0.75, minHeight: 152, textAlign: "left", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", border: 1,
-              width: { xs: "min(168px, calc(100% - 24px))", md: "min(224px, calc(100% - 24px))" }, minWidth: 0, flexShrink: 0, scrollSnapAlign: "start",
-              borderColor: "divider", borderRadius: "var(--app-radius-card)",
-              "&:hover": { bgcolor: "action.hover" },
-              "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 } }}>
-            <Stack sx={{ height: 72, alignItems: "center", justifyContent: "center", color: "primary.main", bgcolor: "action.hover", borderRadius: "var(--app-radius-control)" }}>
-              {CATEGORY_CONFIG[category].icon ?? <PlaceOutlinedIcon />}
-            </Stack>
-            <Stack spacing={0.5} useFlexGap sx={{ minWidth: 0, flex: 1, overflowWrap: "anywhere" }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{place.mainText || place.description}</Typography>
-              <Typography variant="caption" color="text.secondary" title={place.secondaryText || place.description}
-                sx={{ overflow: "hidden", display: "-webkit-box", WebkitLineClamp: { xs: 1, md: 2 }, WebkitBoxOrient: "vertical" }}>{place.secondaryText || place.description}</Typography>
-            </Stack>
-          </ButtonBase>
-        ))}</Stack>}
+        : term.length === 1 || (!term && destination.length < 2) ? <AppEmptyState compact title={t("enterMoreCharacters")} />
+        : search.loading ? <AppLoadingState local />
+        : search.error ? <AppButton intent="secondary" onClick={() => void search.refetch()}>{t("retry")}</AppButton>
+        : !options.length ? <AppEmptyState compact title={t("noMapResults")} />
+        : <Box component="section" aria-label={t("discoverPlaces")}>
+          <Typography component="h2" variant="subtitle2" sx={{ fontWeight: 700, mt: 0.5 }}>{options.length} {t("places")}</Typography>
+          {options.map(place => {
+            const title = place.mainText || place.description;
+            const address = place.secondaryText || place.description;
+            return (
+              <Stack component="article" key={`${place.source}:${place.placeId}`} direction="row" spacing={1} useFlexGap
+                data-liquid-skip sx={{ alignItems: "center", py: 1.25, "& + &": { borderTop: 1, borderColor: "divider" } }}>
+                <ButtonBase onClick={() => onChoose(place, category)}
+                  sx={{ flex: 1, minWidth: 0, gap: 1.5, justifyContent: "flex-start", textAlign: "left",
+                    "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main" } }}>
+                  <Box sx={{ position: "relative", flexShrink: 0, width: 64, height: 64, overflow: "hidden",
+                    borderRadius: "var(--app-radius-card)", bgcolor: config.bg,
+                    "& > [aria-hidden]": { display: "grid", placeItems: "center" },
+                    "& .MuiSvgIcon-root": { fontSize: 26, "&&": { color: config.color } } }}>
+                    <PlaceThumbnail size="cover" src={photos.find(photo => photo.title === place.mainText)?.src}>
+                      {config.icon}
+                    </PlaceThumbnail>
+                  </Box>
+                  <Box component="span" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                    <Typography component="span" variant="body2" sx={{ fontWeight: 700 }}>{title}</Typography>
+                    {address && address !== title && <Typography component="span" variant="caption" color="text.secondary"
+                      sx={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{address}</Typography>}
+                  </Box>
+                </ButtonBase>
+                <IconButton color="primary" aria-label={`${t("addToCurrentPlan")} · ${title}`}
+                  onClick={() => onAdd({ title, location: place.description || title, category, pin: place.coordinates })}
+                  sx={{ width: 44, height: 44, bgcolor: "action.hover", borderRadius: "var(--app-radius-control)" }}>
+                  <AddRoundedIcon />
+                </IconButton>
+              </Stack>
+            );
+          })}
+        </Box>}
+      <PhotoCredits photos={photos} />
     </Stack>
   );
-};
-export default ExplorePlaceSuggestions;
+}

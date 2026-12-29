@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from '@/base/components/ui/AppLink';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -14,34 +15,37 @@ import type { TemplateCardData } from '../types';
 interface TemplateCardProps {
   template: TemplateCardData;
   compact?: boolean;
+  management?: { header: ReactNode; details: ReactNode };
 }
 
 const TemplateCard = ({
   template,
   compact = false,
+  management,
 }: TemplateCardProps) => {
   const router = useRouter();
   const t = useTranslations('planTemplate');
   const coverUrl = safeHttpUrl(template.coverUrl) ?? DEFAULT_TRAVEL_IMAGE;
+  const canOpen = !management || template.status === 'PUBLISHED';
   const href = `/templates/${template.id}`;
 
   return (
     <AppCard
       component="article"
       variant="transparent"
-      onClick={(event) => {
+      onClick={!canOpen ? undefined : (event) => {
         // The native link handles text clicks; the surrounding image also opens the template.
-        if (!(event.target as HTMLElement).closest('a, button, [data-template-save]')) {
+        if (event.currentTarget.contains(event.target as Node) && !(event.target as HTMLElement).closest('a, button, [data-template-save]')) {
           router.push(href);
         }
       }}
       sx={(theme) => ({
         minWidth: 0,
-        height: '100%',
+        height: management ? 'auto' : '100%',
         p: { xs: 0, sm: 0 },
         borderRadius: 'var(--app-radius-card)',
         overflow: 'hidden',
-        cursor: 'pointer',
+        cursor: canOpen ? 'pointer' : 'default',
         WebkitTapHighlightColor: 'transparent',
         color: theme.palette.common.white,
         backgroundColor: theme.palette.common.black,
@@ -59,19 +63,18 @@ const TemplateCard = ({
         },
       })}
       contentSx={{
-        display: 'flex', flexDirection: 'column', height: '100%',
+        display: 'flex', flexDirection: 'column', height: management ? 'auto' : '100%',
         minHeight: compact ? 176 : { xs: 196, sm: 232 },
       }}
     >
-      <Box data-template-save sx={{ display: 'flex', justifyContent: 'flex-end', p: 0.5 }}>
+      {management ? management.header : <Box data-template-save sx={{ display: 'flex', justifyContent: 'flex-end', p: 0.5 }}>
         <TemplateSaveButton id={template.id} iconOnly onImage compact={compact} showCount likeCount={template.likeCount} />
-      </Box>
+      </Box>}
       <Box
-        component={Link}
-        href={href}
+        {...(canOpen ? { component: Link, href } : {})}
         sx={{
           display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
-          flex: 1, minWidth: 0, gap: compact ? 0.5 : 0.75, p: compact ? 1.25 : 1.5,
+          flex: 1, minWidth: 0, gap: compact || management ? 0.5 : 0.75, p: compact || management ? 1.25 : 1.5,
           color: 'inherit', textDecoration: 'none',
           WebkitTapHighlightColor: 'transparent',
           '&:focus-visible': { outline: '3px solid', outlineColor: 'primary.light', outlineOffset: -3 },
@@ -88,10 +91,12 @@ const TemplateCard = ({
         >
           {template.title}
         </Typography>
-        {template.sourceType === 'ADMIN' && <Typography component="span" sx={{ fontSize: 10, fontWeight: 600, color: 'inherit' }}>{t('recommended')}</Typography>}
-        <Typography sx={{ fontSize: '12px', lineHeight: 1.4, color: 'inherit', overflowWrap: 'anywhere' }}>
-          {t('durationNightsLabel', { days: template.durationDays, nights: Math.max(0, template.durationDays - 1) })}
-        </Typography>
+        {management ? management.details : <>
+          {template.sourceType === 'ADMIN' && <Typography component="span" sx={{ fontSize: 10, fontWeight: 600, color: 'inherit' }}>{t('recommended')}</Typography>}
+          <Typography sx={{ fontSize: '12px', lineHeight: 1.4, color: 'inherit', overflowWrap: 'anywhere' }}>
+            {t('durationNightsLabel', { days: template.durationDays, nights: Math.max(0, template.durationDays - 1) })}
+          </Typography>
+        </>}
       </Box>
     </AppCard>
   );

@@ -93,41 +93,37 @@ const TripCompactCard = ({ trip, isActive = false, isOwner, onSelect, onEdit, on
         </Box>
       </ButtonBase>
       {isOwner && (onEdit || onDelete) && (
-        <Box
-          sx={(theme) => ({
-            display: 'flex', alignItems: 'flex-start', flexShrink: 0, p: 0.75,
-            '& .MuiIconButton-root': {
-              width: 44, height: 44,
-              borderRadius: 'var(--app-radius-control)',
-              bgcolor: 'transparent',
-              color: theme.palette.common.white,
-              '&:hover': {
-                bgcolor: 'transparent',
-                color: theme.palette.common.white,
-                '& .trip-menu-glyph': { bgcolor: alpha(theme.palette.common.black, 0.55) },
-              },
-              '&.Mui-focusVisible': {
-                outline: '2px solid currentColor', outlineOffset: -2,
-              },
-            },
-          })}
-        >
+        <Box data-liquid-skip sx={{ display: 'flex', alignItems: 'flex-start', flexShrink: 0, p: 0.75 }}>
           <AppActionMenu
             sheetTitle={trip.name}
             minTouchTarget
             triggerIcon={
-              <Box
-                component="span"
-                className="trip-menu-glyph"
-                sx={(theme) => ({
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  width: 28, height: 28, borderRadius: 'var(--app-radius-small)',
-                  bgcolor: alpha(theme.palette.common.black, 0.35),
-                })}
-              >
-                <MoreVertRoundedIcon sx={{ fontSize: 20 }} />
+              <Box component="span" sx={(theme) => ({
+                display: 'grid', placeItems: 'center', width: 32, height: 32, flexShrink: 0,
+                borderRadius: 'var(--app-radius-control)',
+                bgcolor: alpha(theme.palette.common.black, 0.32),
+                backgroundImage: 'linear-gradient(145deg, rgb(255 255 255 / 18%), transparent 65%)',
+                boxShadow: 'inset 0 0 0 1px rgb(255 255 255 / 28%), 0 1px 4px rgb(0 0 0 / 12%)',
+                WebkitBackdropFilter: 'blur(8px) saturate(135%)',
+                backdropFilter: 'blur(8px) saturate(135%)',
+                '@media (prefers-reduced-transparency: reduce)': {
+                  bgcolor: theme.palette.grey[900], backgroundImage: 'none',
+                },
+              })}>
+                <MoreVertRoundedIcon sx={{ fontSize: 18 }} />
               </Box>
             }
+            triggerSx={(theme) => ({
+              p: 0, borderRadius: 'var(--app-radius-control)',
+              color: theme.palette.common.white,
+              '&:hover, &[aria-expanded="true"]': {
+                color: theme.palette.common.white, bgcolor: 'transparent',
+                '& > .MuiBox-root': { bgcolor: alpha(theme.palette.common.black, 0.5) },
+              },
+              '&.Mui-focusVisible > .MuiBox-root': {
+                outline: '2px solid currentColor', outlineOffset: 2,
+              },
+            })}
             ariaLabel={`${t('colActions')}: ${trip.name}`}
             items={[
               ...(onEdit ? [{ id: 'edit', label: t('edit'), icon: <AppEditIcon fontSize="small" />, onClick: () => onEdit(trip) }] : []),

@@ -1,6 +1,7 @@
 'use client';
 
 import { createTheme } from '@mui/material/styles';
+import { pageBackground } from './page-background';
 import { dialogPaperLayout } from './dialog-layout';
 import { dropdownSelectedSurface, glassSurface, selectedSurface } from './surfaces';
 import { interactionTransition } from './interactions';
@@ -126,6 +127,7 @@ const appTheme = createTheme({
       styleOverrides: (theme) => ({
         html: { minHeight: '100%' },
         body: { minHeight: '100%', margin: 0, fontFamily: 'var(--font-body)',
+          '&': pageBackground(theme),
           '--app-selected-fill': (theme.vars?.palette ?? theme.palette).primary.main,
           '--app-selected-gradient': `linear-gradient(180deg, ${(theme.vars?.palette ?? theme.palette).primary.light}, ${(theme.vars?.palette ?? theme.palette).primary.dark})`,
           ...theme.applyStyles('dark', {
@@ -140,7 +142,16 @@ const appTheme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           borderRadius: 'var(--app-radius-small)',
-          '&.Mui-selected, &.Mui-selected.Mui-focusVisible': dropdownSelectedSurface(theme),
+          // Clock cells also render as MenuItem, but keep a solid selection while focused.
+          '&:where(:not(.MuiMultiSectionDigitalClockSection-item))': {
+            '&.Mui-selected, &.Mui-selected.Mui-focusVisible': dropdownSelectedSurface(theme),
+          },
+          '&.MuiMultiSectionDigitalClockSection-item.Mui-selected': {
+            ...selectedSurface(theme),
+            '&.Mui-focusVisible, &:focus-visible': {
+              outline: '2px solid currentColor', outlineOffset: -3,
+            },
+          },
         }),
       },
     },
@@ -187,6 +198,25 @@ const appTheme = createTheme({
               ...interactionTransition(theme, ['border-color']),
             },
             ...interactionTransition(theme, ['box-shadow', 'background-color']),
+            '&.MuiInputBase-root.Mui-disabled': {
+              ...glassSurface(theme, 'navigation', {
+                opacity: 86, blur: 10,
+                backgroundColor: `color-mix(in srgb, ${palette.text.primary} 5%, ${palette.background.paper})`,
+              }),
+              border: 0,
+              borderColor: palette.divider,
+              boxShadow: 'none',
+              color: palette.text.disabled,
+              '& .MuiOutlinedInput-notchedOutline': { borderColor: palette.divider },
+              '& .MuiInputBase-input': {
+                color: 'inherit',
+                WebkitTextFillColor: 'currentColor',
+                opacity: 1,
+              },
+              '& .MuiSelect-select > span, & .MuiInputAdornment-root, & .MuiSvgIcon-root': {
+                color: palette.text.disabled,
+              },
+            },
             '&.Mui-focused:not(.Mui-error):not(.Mui-disabled)': {
               boxShadow: `0 0 0 3px color-mix(in srgb, ${palette.primary.main} 12%, transparent)`,
             },

@@ -1,5 +1,6 @@
 'use client';
 
+import { templateCardFlex, templateCardGap } from './template-card-layout';
 import { contentColumn } from '@/base/theme/content-layout';
 import AppErrorState from '@/base/components/ui/AppErrorState';
 
@@ -93,7 +94,7 @@ const TemplateLibrary = ({ initialData, compact = false, savedOnly = false, embe
           sx={{
             display: 'flex',
             flexWrap: compact ? 'nowrap' : 'wrap',
-            gap: { xs: 1.5, sm: 2 },
+            gap: templateCardGap,
             minWidth: 0,
             overflowX: compact ? 'auto' : undefined,
             overscrollBehaviorX: compact ? 'contain' : undefined,
@@ -106,11 +107,7 @@ const TemplateLibrary = ({ initialData, compact = false, savedOnly = false, embe
         >
           {data?.content.map((item) => (
             <Box key={item.id} sx={{
-              flex: compact ? { xs: '0 0 152px', sm: '0 0 192px' } : {
-                xs: '0 0 calc((100% - 12px) / 2)', sm: '0 0 calc((100% - 16px) / 2)',
-                lg: embedded ? '0 0 calc((100% - 16px) / 2)' : '0 0 calc((100% - 32px) / 3)',
-                xl: '0 0 calc((100% - 48px) / 4)',
-              },
+              flex: compact ? { xs: '0 0 152px', sm: '0 0 192px' } : templateCardFlex(embedded),
               scrollSnapAlign: compact ? 'start' : undefined,
               minWidth: 0,
               maxWidth: compact ? '75%' : undefined,

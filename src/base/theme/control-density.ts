@@ -15,8 +15,16 @@ export const compactFilterChipSx = {
 } as const;
 
 export const tripTabButtonSx = {
-  minHeight: 36, px: 0.75, py: 0.5, gap: 0.5,
+  minHeight: 36, px: 0.25, py: 0.5, gap: 0.5,
   '&::before': { top: -4, bottom: -4 },
   '& > .MuiSvgIcon-root': { fontSize: 18 },
   '& .MuiTypography-root': { fontSize: 12, lineHeight: 1.5 },
+  '@media (max-width: 379px)': {
+    gap: 0.25, px: 0,
+    '& > .MuiSvgIcon-root': { fontSize: 15 },
+    '& .MuiTypography-root': { fontSize: 11.5 },
+  },
+  '@media (max-width: 339px)': {
+    '& > .MuiSvgIcon-root': { display: 'none' },
+  },
 } as const;

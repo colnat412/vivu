@@ -4,22 +4,30 @@ import { useLocale } from "next-intl";
 import { useDebouncedValue, useQueryGet } from "@/base/hooks";
 import { useOptionalUserContext } from "@/features/user/context/UserContext";
 import type { MapCoordinates, MapPlacePrediction } from "@/base/types/maps";
+import { useOptionalTripContext } from "@/features/trip/context/TripContext";
+import useActivityDiscovery from "@/features/plan/hooks/useActivityDiscovery";
+import type { ActivityCategory } from "@/base/constants";
 import type { ExploreMapSelection } from "../types";
+const emptyOptions: MapPlacePrediction[] = [];
 const valid = (point?: MapCoordinates | null): point is MapCoordinates =>
   !!point &&
   Number.isFinite(point.latitude) &&
   Math.abs(point.latitude) <= 85 &&
   Number.isFinite(point.longitude) &&
   Math.abs(point.longitude) <= 180;
-export default function useExploreMapSearch() {
+export default function useExploreMapSearch(active: boolean) {
+  const [filter, setFilter] = useState<ActivityCategory | "">("");
+  const destination = useOptionalTripContext()?.activeTrip?.destination?.trim() ?? "";
   const account = useOptionalUserContext();
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<MapPlacePrediction | null>(null);
   const term = search.trim();
   const settled = useDebouncedValue(term);
   const language = useLocale() === "en" ? "en" : "vi";
-  const enabled =
-    !!account?.user && term.length >= 2 && term === settled && !chosen;
+  const discover = !!filter || !term;
+  const category = filter || (term ? "OTHER" : "SIGHTSEEING");
+  const discovery = useActivityDiscovery(destination, category, term, !active || !account?.user || !discover);
+  const enabled = active && !discover && !!account?.user && term.length >= 2 && term === settled;
   const query = useQueryGet<{ predictions: MapPlacePrediction[] }>({
     queryKey: ["explore-map-search", settled, language],
     endPoint: "/maps/places",
@@ -61,31 +69,30 @@ export default function useExploreMapSearch() {
         : null,
     [chosen, coordinates],
   );
+  const options = discover ? discovery.options : enabled && !query.isStale && !query.error
+    ? query.data?.predictions : undefined;
   return {
-    search,
+    search: chosen ? chosen.description || chosen.mainText : search,
+    term, destination, filter, setFilter, category,
+    refetch: discover ? discovery.refetch : query.refetch,
     chosen,
     selection,
-    options:
-      enabled && !query.isStale && !query.error
-        ? (query.data?.predictions ?? [])
-        : [],
-    loading:
+    options: options?.length ? options : emptyOptions,
+    loading: discover ? discovery.loading :
       !!account?.user &&
       term.length >= 2 &&
       !chosen &&
       (term !== settled || query.isFetching || query.isStale),
     resolving:
       !!lookup && !location.error && (location.isStale || location.isFetching),
-    error: enabled ? query.error : chosen ? location.error : null,
-    loginRequired: term.length >= 2 && !account?.isLoading && !account?.user,
+    error: chosen ? location.error : discover ? discovery.error : enabled ? query.error : null,
+    loginRequired: !chosen && term.length >= 2 && !account?.isLoading && !account?.user,
     changeSearch: (value: string) => {
       setSearch(value);
       setChosen(null);
     },
-    choose: (prediction: MapPlacePrediction) => {
-      setChosen(prediction);
-      setSearch(prediction.description || prediction.mainText);
-    },
+    choose: (prediction: MapPlacePrediction) => setChosen(prediction),
+    closePreview: () => setChosen(null),
     clear: () => {
       setSearch("");
       setChosen(null);

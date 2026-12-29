@@ -90,7 +90,6 @@ const TemplateItinerary = ({
       {selectedDay && (
         <>
           <PlanDayTabs
-            variant={compactActions ? 'segmented' : 'default'}
             days={days}
             selectedDayId={selectedDay.id}
             onSelectDay={setSelectedDayId}
