@@ -30,22 +30,46 @@ export function readPhoto(page: Page) {
   const info = page.imageinfo?.[0];
   if (!info) return;
   const meta = info.extmetadata;
+  if (!meta) return;
   const license = meta.LicenseShortName?.value;
   const author = (meta.Attribution?.value || meta.Artist?.value || '').replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&').trim();
-  if (!author || !/^(CC BY [1-4]\.0|CC BY 2\.5|CC0|Public domain)$/.test(license)) return;
+    .replace(/&amp;/g, '&').replace(/\[(?:https?:)?\/\/[^\s\]]+ ([^\]]+)\]/g, '$1').trim();
+  if (!author || !license) return;
+  const attribution = /^CC (BY(?:-SA)?) ([1-4]\.0|2\.5)$/.exec(license);
+  if (!attribution && license !== 'CC0' && license !== 'Public domain') return;
   const licenseUrl = meta.LicenseUrl?.value?.replace(/^http:/, 'https:');
-  if (license.startsWith('CC BY') && !licenseUrl?.startsWith('https://creativecommons.org/licenses/by/')) return;
+  if (attribution) {
+    const [, family, version] = attribution;
+    const expected = `https://creativecommons.org/licenses/${family.toLowerCase()}/${version}`;
+    if (licenseUrl !== expected && !licenseUrl?.startsWith(expected + '/')) return;
+  }
   if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//.test(info.thumburl)
     || !info.descriptionurl?.startsWith('https://commons.wikimedia.org/wiki/File:')) return;
   return { src: info.thumburl.split('?')[0], source: info.descriptionurl, author, license,
     licenseUrl: licenseUrl?.startsWith('https://creativecommons.org/') ? licenseUrl : info.descriptionurl };
 }
 
-export async function lookupPhotos(titles: string[], destination: string, signal: AbortSignal) {
+// A locality can have a Commons gallery even when the individual sights have no article.
+// Accept an exact filename (apart from camera/Flickr numbers), never a generic area photo.
+async function districtPhotos(district: string, signal: AbortSignal) {
+  const name = district.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/^(huyen|xa|phuong|thi tran|thi xa) /i, '').trim();
+  if (!/^[a-zA-Z][a-zA-Z 0-9-]{2,70}$/.test(name)) return [];
+  const category = name.replace(/\b[a-z]/g, letter => letter.toUpperCase());
+  const result = await query('commons.wikimedia.org', {
+    generator: 'categorymembers', gcmtitle: 'Category:' + category + ' District',
+    gcmtype: 'file', gcmlimit: '500', prop: 'info',
+  }, signal);
+  return result.pages.filter(p => /^File:.+\.(jpe?g|png|webp)$/i.test(p.title))
+    .map(p => ({ file: p.title, key: normalize(p.title.slice(5).replace(/(?: \(\d+\))?\.[^.]+$/, '')) }));
+}
+
+export async function lookupPhotos(titles: string[], destination: string, signal: AbortSignal, district?: string) {
   const city = normalize(destination.split(',')[0]).replace(/^(tp|thanh pho|tinh) /, '')
-    .replace(/^(hcm|tphcm|sai gon|ho chi minh city)$/, 'ho chi minh');
+    .replace(/^(hcm|tphcm|sai gon|saigon|ho chi minh city)$/, 'ho chi minh')
+    .replace(/^dalat$/, 'da lat').replace(/^hanoi$/, 'ha noi');
   if (city.length < 2) return [];
+  const gallery = district ? districtPhotos(district, signal).catch(() => []) : [];
   // Map providers capitalize every word. Wikipedia titles are case sensitive after the first letter.
   const locality = destination.split(',')[0].trim().replace(/^(?:tp\.?|thành phố|tỉnh)\s+/iu, '');
   const candidates = titles.map(title => {
@@ -66,7 +90,10 @@ export async function lookupPhotos(titles: string[], destination: string, signal
     const articles = await query('vi.wikipedia.org', {
       titles: names.slice(i, i + 20).join('|'), redirects: '1', prop: 'pageimages|extracts', piprop: 'name',
       pilicense: 'free', pilimit: '20', exintro: '1', explaintext: '1', exchars: '900', exlimit: '20',
-    }, signal);
+    }, signal).catch(error => {
+      if (!district || signal.aborted) throw error;
+      return { pages: [], redirects: [] };
+    });
     for (const page of articles.pages) pages.set(page.title, page);
     for (const redirect of articles.redirects ?? []) redirects.set(redirect.from, redirect.to);
   }
@@ -80,6 +107,13 @@ export async function lookupPhotos(titles: string[], destination: string, signal
     }
     return [];
   });
+  const filesInArea = await gallery;
+  for (const title of titles) {
+    if (matches.some(match => match.title === title)) continue;
+    const key = normalize(title);
+    const file = filesInArea.find(item => item.key === key);
+    if (file) matches.push({ title, file: file.file });
+  }
   if (!matches.length) return [];
   const files = await query('commons.wikimedia.org', {
     titles: [...new Set(matches.map(m => m.file))].join('|'), prop: 'imageinfo', iiprop: 'extmetadata|url',

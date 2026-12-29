@@ -20,6 +20,7 @@ export default function ProfileCollections() {
       <AppBackHeader title={t('collections')} backHref="/profile" backLabel={t('backToProfile')} titleAlign="left" />
       <Stack useFlexGap sx={{ ...contentColumn, width: '100%', gap: PAGE_SPACING }}>
         <AppSegmentedControl<'saved' | 'mine'>
+          shape="rounded"
           sx={{ width: '100%', maxWidth: 480 }}
           label={t('collections')}
           value={collection}

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Avatar, Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { AppConfirmDialog, AppEmptyState, AppButton, AppPagination } from '@/base/components/ui';
 import { formatCurrency, getUserInitials } from '@/base/utils';
@@ -30,6 +30,7 @@ const SettlementHistoryTable = ({
   onRespond, busy = false,
 }: SettlementHistoryTableProps) => {
   const t = useTranslations('settlement');
+  const locale = useLocale();
   const { user } = useUserContext();
   const personName = (id: string, name: string | null, inSentence = false) =>
     user?.id != null && String(user.id) === String(id) ? t(inSentence ? 'youInSentence' : 'you') : name || '—';
@@ -96,7 +97,7 @@ const SettlementHistoryTable = ({
                 title={title}
                 status={statusChip(settlement)}
                 action={cancelAction(settlement)}
-                amount={formatCurrency(settlement.amount, settlement.currency)}
+                amount={formatCurrency(settlement.amount, settlement.currency, locale, false)}
               >
                 {(settlement.note || rowActions) && <>
                   {settlement.note && <Typography sx={listStyles.secondary}>{settlement.note}</Typography>}
@@ -115,7 +116,7 @@ const SettlementHistoryTable = ({
           loading={busy}
           title={t('deleteConfirm.title')}
           description={t.rich('deleteConfirm.desc', {
-            amount: formatCurrency(selectedSettlement.amount, selectedSettlement.currency),
+            amount: formatCurrency(selectedSettlement.amount, selectedSettlement.currency, locale),
             payer: personName(selectedSettlement.payerId, selectedSettlement.payerName, true),
             payee: personName(selectedSettlement.payeeId, selectedSettlement.payeeName, true),
             subject: (chunks) => <strong>{chunks}</strong>,

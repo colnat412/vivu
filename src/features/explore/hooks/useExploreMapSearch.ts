@@ -6,6 +6,7 @@ import { useOptionalUserContext } from "@/features/user/context/UserContext";
 import type { MapCoordinates, MapPlacePrediction } from "@/base/types/maps";
 import { useOptionalTripContext } from "@/features/trip/context/TripContext";
 import useActivityDiscovery from "@/features/plan/hooks/useActivityDiscovery";
+import { getPlaceSuggestions } from "@/features/trip/utils/place-suggestions";
 import type { ActivityCategory } from "@/base/constants";
 import type { ExploreMapSelection } from "../types";
 const emptyOptions: MapPlacePrediction[] = [];
@@ -25,8 +26,9 @@ export default function useExploreMapSearch(active: boolean) {
   const settled = useDebouncedValue(term);
   const language = useLocale() === "en" ? "en" : "vi";
   const discover = !!filter || !term;
-  const category = filter || (term ? "OTHER" : "SIGHTSEEING");
-  const discovery = useActivityDiscovery(destination, category, term, !active || !account?.user || !discover);
+  const highlights = !filter && !term;
+  const category = filter || (term ? "OTHER" : "VISIT");
+  const discovery = useActivityDiscovery(destination, highlights ? "HIGHLIGHTS" : category, term, !active || !account?.user || !discover);
   const enabled = active && !discover && !!account?.user && term.length >= 2 && term === settled;
   const query = useQueryGet<{ predictions: MapPlacePrediction[] }>({
     queryKey: ["explore-map-search", settled, language],
@@ -69,11 +71,14 @@ export default function useExploreMapSearch(active: boolean) {
         : null,
     [chosen, coordinates],
   );
-  const options = discover ? discovery.options : enabled && !query.isStale && !query.error
+  const picks = useMemo(() => highlights ? getPlaceSuggestions(destination, discovery.options) : [],
+    [highlights, destination, discovery.options]);
+  const ranked = useMemo(() => picks.map(place => place.prediction), [picks]);
+  const options = highlights ? ranked : discover ? discovery.options : enabled && !query.isStale && !query.error
     ? query.data?.predictions : undefined;
   return {
     search: chosen ? chosen.description || chosen.mainText : search,
-    term, destination, filter, setFilter, category,
+    term, destination, filter, setFilter, category, highlights, picks,
     refetch: discover ? discovery.refetch : query.refetch,
     chosen,
     selection,

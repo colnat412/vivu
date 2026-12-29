@@ -1,9 +1,9 @@
 'use client';
 
-import PlaceThumbnail, { PhotoCredits, usePlacePhotos } from '@/features/trip/components/PlaceThumbnail';
+import PlaceThumbnail, { PhotoCredits, usePlaceGallery } from '@/features/trip/components/PlaceThumbnail';
 import { useState } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
-import { DEFAULT_TRAVEL_IMAGE } from '@/base/constants/media';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { useTranslations } from 'next-intl';
@@ -24,7 +24,6 @@ import { useCreateActivity } from '@/features/plan/hooks/usePlanMutation';
 import AddActivityDialog from '@/features/plan/components/AddActivityDialog';
 import { useTripPermissions } from '../../hooks/useTripPermissions';
 import {
-  getPlaceAddress,
   getPlaceSuggestions,
   isPlaceInPlan,
   type PlaceSuggestion,
@@ -45,15 +44,13 @@ const TripPlaceSuggestions = ({
   // Match the itinerary's membership permissions; completed trips remain editable.
   const writable = trip.status !== 'DELETED';
   const { canWrite } = useTripPermissions(trip.id);
-  const discovery = useActivityDiscovery(
-    trip.destination,
-    'VISIT',
-    '',
-    false,
+  const { options, loading, error, refetch } = useActivityDiscovery(
+    trip.destination, 'HIGHLIGHTS', '', false,
   );
+  const suggestions = getPlaceSuggestions(trip.destination, options);
   const plan = useTripPlan({ tripId: trip.id });
-  const suggestions = getPlaceSuggestions(trip.destination, discovery.options);
-  const photos = usePlacePhotos(suggestions.map(place => place.title), trip.destination);
+  const { cards, visible } = usePlaceGallery(suggestions, trip.destination, true, 4);
+  const overview = useTranslations('overview');
   const days = plan.isStale || plan.error ? [] : (plan.plan?.days ?? []);
   const activities = days.flatMap((day) => day.activities ?? []);
   const [selected, setSelected] = useState<PlaceSuggestion | null>(null);
@@ -84,23 +81,30 @@ const TripPlaceSuggestions = ({
   });
   const planReady = !plan.isStale && !plan.isFetching && !plan.error;
 
-  if (!suggestions.length && !discovery.loading && !discovery.error) return null;
+  if (!cards.length && !loading && !error && !selected && !saved) return null;
 
-  const sectionTitle = t('title', { destination: trip.destination });
+  const sectionTitle = t('title', { destination: trip.destination.split(',')[0].trim() });
 
   return (
     <>
-      <Box component="section" sx={{ minWidth: 0 }}>
+      <Box component="section" hidden={!loading && !error && !visible.length} sx={{ minWidth: 0 }}>
         <Stack spacing={2}>
-          <AppSectionHeader title={sectionTitle} truncateTitle />
+          <AppSectionHeader title={sectionTitle} truncateTitle
+            sx={{ '& > :first-of-type': { flexWrap: 'nowrap' } }}
+            actions={visible.length ? (
+              <Stack direction="row" sx={{ alignItems: 'center', whiteSpace: 'nowrap' }}>
+                <PhotoCredits photos={visible.map(card => card.photo)} />
+                <AppSectionLink href="/explore?tab=places">{overview('viewAll')}</AppSectionLink>
+              </Stack>
+            ) : undefined} />
           {!suggestions.length ? (
-            discovery.loading ? (
+            loading ? (
               <AppLoadingState local />
-            ) : discovery.error ? (
+            ) : error ? (
               <AppErrorState
                 compact
-                status={discovery.error.status}
-                onRetry={() => discovery.refetch()}
+                status={error.status}
+                onRetry={() => void refetch()}
               />
             ) : null
           ) : (
@@ -110,9 +114,9 @@ const TripPlaceSuggestions = ({
               tabIndex={0}
               sx={{
                 display: 'flex',
-                flexWrap: { xs: 'nowrap', lg: 'wrap' },
+                flexWrap: 'nowrap',
                 gap: { xs: 1.5, sm: 2 },
-                overflowX: { xs: 'auto', lg: 'hidden' },
+                overflowX: 'auto',
                 scrollSnapType: 'x proximity',
                 p: 0.5,
                 scrollPaddingInline: '4px',
@@ -124,18 +128,19 @@ const TripPlaceSuggestions = ({
                 },
               }}
             >
-              {suggestions.map((place) => {
+              {cards.map((card) => {
+                const { place, photo } = card;
                 const alreadyAdded =
                   isPlaceInPlan(place, activities) ||
                   added.some((item) => item.id === place.id);
-                const address = getPlaceAddress(place, trip.destination);
                 return (
                   <Stack
-                    key={place.id}
+                    key={card.key}
                     component="article"
                     spacing={0.75}
                     sx={{
-                      flex: { xs: '0 0 152px', sm: '0 0 192px', lg: '0 0 calc((100% - 48px) / 4)', xl: '0 0 calc((100% - 80px) / 6)' },
+                      display: card.ready ? 'flex' : 'none',
+                      flex: { xs: '0 0 152px', sm: '0 0 192px', lg: '0 0 calc((100% - 48px) / 4)' },
                       maxWidth: { xs: '75%', lg: 'none' },
                       minWidth: 0,
                       scrollSnapAlign: 'start',
@@ -152,13 +157,15 @@ const TripPlaceSuggestions = ({
                         overflow: 'hidden',
                         borderRadius: 'var(--app-radius-card)',
                         bgcolor: 'action.hover',
-                        backgroundImage: `url(${JSON.stringify(DEFAULT_TRAVEL_IMAGE)})`,
                         position: 'relative',
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
                       }}
                     >
-                      <PlaceThumbnail size="cover" src={photos.find(photo => photo.title === place.title)?.src} />
+                      <PlaceThumbnail
+                        size="cover"
+                        photo={photo}
+                        onReady={card.onReady}
+                        onUnavailable={card.onUnavailable}
+                      />
                       {canWrite && writable && (
                         <AppButton
                           intent="text"
@@ -230,6 +237,7 @@ const TripPlaceSuggestions = ({
                         fontSize: 14,
                         fontWeight: 700,
                         lineHeight: 1.4,
+                        overflowWrap: 'anywhere',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
@@ -238,28 +246,30 @@ const TripPlaceSuggestions = ({
                     >
                       {place.title}
                     </Typography>
-                    {address && (
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        title={address}
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      title={place.address}
+                      sx={{ display: 'flex', alignItems: 'center', gap: 0.4, lineHeight: 1.4, minWidth: 0, width: '100%' }}
+                    >
+                      <LocationOnOutlinedIcon aria-hidden sx={{ fontSize: 14, flexShrink: 0 }} />
+                      <Box
+                        component="span"
                         sx={{
-                          lineHeight: 1.4,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
+                          minWidth: 0,
+                          whiteSpace: 'nowrap',
                           overflow: 'hidden',
+                          textOverflow: 'ellipsis',
                         }}
                       >
-                        {address}
-                      </Typography>
-                    )}
+                        {place.address}
+                      </Box>
+                    </Typography>
                   </Stack>
                 );
               })}
             </Box>
           )}
-          <PhotoCredits photos={photos} />
           {canWrite && writable && plan.error && (
             <AppErrorState
               compact
@@ -302,7 +312,12 @@ const TripPlaceSuggestions = ({
         }
       >
         <Stack spacing={2}>
-          <Typography sx={{ fontWeight: 700 }}>{selected?.title}</Typography>
+          <Stack spacing={0.5}>
+            <Typography sx={{ fontWeight: 700 }}>{selected?.title}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {selected?.address}
+            </Typography>
+          </Stack>
           <AppSelect
             label={t('day')}
             mobilePresentation="dropdown"

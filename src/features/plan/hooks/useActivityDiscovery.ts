@@ -7,7 +7,7 @@ import type { ActivityCategory } from '../types';
 
 const useActivityDiscovery = (
   destination: string,
-  category: ActivityCategory,
+  category: ActivityCategory | 'HIGHLIGHTS',
   input: string,
   disabled: boolean,
 ) => {

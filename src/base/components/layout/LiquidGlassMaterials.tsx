@@ -35,7 +35,6 @@ function MaterialBinding({ element, lens, raised, tab, pressTarget, disabled }: 
 }
 
 const surfaceSelector = [
-  '[data-liquid-region="header"] .MuiIconButton-root',
   '[data-liquid-surface="trip"]',
   '[data-liquid-region="days"] button',
   '[data-liquid-region="plan-actions"] button',
@@ -44,7 +43,8 @@ const surfaceSelector = [
   '[data-activity-time]',
   '[data-liquid-region="map"] .maplibregl-ctrl-group',
   '.MuiButton-root',
-  '.MuiIconButton-root',
+  // Autocomplete controls already sit on the input's glass surface.
+  '.MuiIconButton-root:not(.MuiAutocomplete-popupIndicator, .MuiAutocomplete-clearIndicator)',
   '.MuiChip-clickable',
   '.MuiToggleButton-root',
   '.MuiInputBase-root',

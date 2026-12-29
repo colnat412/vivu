@@ -36,18 +36,20 @@ import type { ActivityCategory } from "@/base/constants";
 import { compactTouchTarget } from "@/base/theme/interactions";
 import { glassSurface } from "@/base/theme/surfaces";
 const ignorePanelInset = () => undefined;
-export default function ExploreView() {
+export default function ExploreView({ initialTab = "itineraries" }: {
+  initialTab?: "itineraries" | "places";
+}) {
   const t = useTranslations("explore");
   const model = useExplorePlaces();
   const location = useDeviceLocation();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [tab, setCurrentTab] = useState<"itineraries" | "places">("itineraries");
-  const [placesLoaded, setPlacesLoaded] = useState(false);
+  const [tab, setCurrentTab] = useState<"itineraries" | "places">(initialTab);
+  const [placesLoaded, setPlacesLoaded] = useState(initialTab === "places");
   const setTab = (value: typeof tab) => {
     if (value === "places") setPlacesLoaded(true);
     setCurrentTab(value);
   };
-  const [level, setLevel] = useState<"peek" | "half" | "full">("half");
+  const [level, setLevel] = useState<"peek" | "half" | "full">(initialTab === "places" ? "full" : "half");
   const search = useExploreMapSearch(placesLoaded);
   const [placeCategory, setPlaceCategory] = useState<ActivityCategory>("OTHER");
   const [dayPins, setDayPins] = useState<TemplateActivityMapPin[]>([]);

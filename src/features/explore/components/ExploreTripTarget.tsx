@@ -1,24 +1,26 @@
 "use client";
-import { Box, Typography } from "@mui/material";
-import { useTranslations } from "next-intl";
-import { AppLoadingState } from "@/base/components/ui";
-import { useOptionalTripContext } from "@/features/trip/context/TripContext";
-import { useOptionalUserContext } from "@/features/user/context/UserContext";
-import { useCurrentTime } from "@/base/hooks";
-import TripCover from "@/features/trip/components/overview/TripCover";
-import TripCountdown from "@/features/trip/components/overview/TripCountdown";
 
-const ExploreTripTarget = () => {
-  const t = useTranslations("navigation");
-  const context = useOptionalTripContext();
-  const account = useOptionalUserContext();
+import { Box } from "@mui/material";
+import AppTripSwitcher from "@/base/components/layout/AppTripSwitcher";
+import { useCurrentTime } from "@/base/hooks";
+import { useTripCountdownLabel } from "@/features/trip/components/overview/TripCountdown";
+import type { Trip } from "@/features/trip/types";
+
+interface Props {
+  trip: Trip;
+  onChange: (trip: Trip) => void;
+}
+
+export default function ExploreTripTarget({ trip, onChange }: Props) {
   const now = useCurrentTime();
-  const trip = context?.activeTrip;
-  if (account?.isLoading || (context?.isLoading && !trip)) return <AppLoadingState local />;
-  if (!trip) return <Typography variant="body2" color="text.secondary">{t("noTrip")}</Typography>;
-  return <Box sx={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", overflow: "hidden",
-    borderRadius: "var(--app-radius-card)", "& > *": { flex: 1 } }}>
-    <TripCover trip={trip} size="summary" notice={<TripCountdown trip={trip} now={now} />} />
-  </Box>;
-};
-export default ExploreTripTarget;
+  const description = useTripCountdownLabel(trip, now);
+
+  return (
+    <Box sx={{ width: "100%", minWidth: 0, flexShrink: 0, px: 1.5, pb: 1 }}>
+      <AppTripSwitcher compact description={description}
+        selection={{ trip, onSelect: next => {
+          if (String(next.id) !== String(trip.id)) onChange(next);
+        } }} />
+    </Box>
+  );
+}

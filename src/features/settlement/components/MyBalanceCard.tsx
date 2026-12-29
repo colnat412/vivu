@@ -6,7 +6,7 @@ import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceW
 import SouthWestRoundedIcon from '@mui/icons-material/SouthWestRounded';
 import NorthEastRoundedIcon from '@mui/icons-material/NorthEastRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { AppCard, AppMetricValue } from '@/base/components/ui';
 import { formatCurrency } from '@/base/utils';
@@ -24,6 +24,7 @@ const MyBalanceCard = ({
   currency,
 }: MyBalanceCardProps) => {
   const t = useTranslations('settlement');
+  const locale = useLocale();
 
   const isOwed = myStatus === 'OWED';
   const isOwes = myStatus === 'OWES';
@@ -111,7 +112,7 @@ const MyBalanceCard = ({
                 tone={isOwed ? 'success' : isOwes ? 'error' : 'primary'}
                 sx={{ fontSize: { xs: '26px', sm: '30px' } }}
               >
-                {formatCurrency(Math.abs(myBalance), currency)}
+                {formatCurrency(Math.abs(myBalance), currency, locale, false)}
               </AppMetricValue>
               <Box
                 sx={{

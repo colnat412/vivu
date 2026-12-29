@@ -5,6 +5,16 @@ export const SEGMENTED_PADDING = 4;
 export const SEGMENTED_GAP = 4;
 export const SEGMENTED_RADIUS = 'var(--app-radius-segmented, var(--app-radius-pill))';
 
+const innerTabRadius = `calc(var(--app-radius-card) - ${SEGMENTED_PADDING}px)`;
+export const roundedTabSx = {
+  '--app-radius-segmented': 'var(--app-radius-card)',
+  '& > :is([data-segment], [data-segment-surface], [data-segment-indicator])': {
+    '--app-radius-segmented': innerTabRadius,
+    // Liquid uses the pill token directly for the button.
+    '--app-radius-pill': innerTabRadius,
+  },
+} as const;
+
 export const segmentedFrame = (theme: Theme, surface: 'glass' | 'transparent' = 'glass'): CSSObject => ({
   ...(surface === 'transparent' ? { backgroundColor: 'transparent', border: 0 } : glassSurface(theme, 'navigation')),
   position: 'relative', isolation: 'isolate', display: 'grid', width: '100%', minWidth: 0,

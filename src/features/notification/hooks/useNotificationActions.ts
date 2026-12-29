@@ -12,7 +12,7 @@ export default function useNotificationActions() {
   const getItem = useMutationRequest<ApiResponse<NotificationItem>, NotificationRequest>({
     mutationKey: ['notifications', 'detail'], mutationFn: ({ id, signal }) => axiosGet(`/notifications/${encodeURIComponent(id)}`, { signal }),
   });
-  const markRead = useMutationRequest<unknown, NotificationRequest>({
+  const markRead = useMutationRequest<unknown, { id: string; signal?: AbortSignal }>({
     mutationKey: ['notifications', 'read'], mutationFn: ({ id, signal }) => axiosPatch(`/notifications/${encodeURIComponent(id)}/read`, {}, { signal }),
   });
   const readAll = useMutationRequest<unknown, ReadAllRequest>({

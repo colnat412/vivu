@@ -14,7 +14,7 @@ export const identityError = (status: number, message: string) =>
 export async function forwardIdentity(
   request: NextRequest,
   path: string,
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE',
   data?: unknown,
 ) {
   const token = request.cookies.get('access_token')?.value;
@@ -26,7 +26,7 @@ export async function forwardIdentity(
       data,
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
     });
-    return NextResponse.json(response.data, { status: response.status });
+    return NextResponse.json(response.data, { status: response.status, headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (axios.isAxiosError(error) && error.response) {
       return NextResponse.json(error.response.data, {

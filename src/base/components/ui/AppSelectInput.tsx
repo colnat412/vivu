@@ -119,7 +119,10 @@ const AppSelectInput = ({
       isOptionEqualToValue={(option, selectedOption) =>
         String(option.value) === String(selectedOption.value)
       }
-      filterOptions={items => items}
+      filterOptions={onSearchChange ? items => items : (items, { inputValue }) => {
+        const query = inputValue.toLowerCase().replace(/\s+/g, '');
+        return items.filter(item => (item.searchText ?? item.label).toLowerCase().replace(/\s+/g, '').includes(query));
+      }}
       onInputChange={(_event, next, reason) => { if (reason === 'input' || reason === 'clear') onSearchChange?.(next); }}
       onKeyDown={(event) => {
         if (event.key === 'Enter' && isOpen) event.preventDefault();

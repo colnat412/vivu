@@ -3,10 +3,12 @@
 import Link from '@/base/components/ui/AppLink';
 import { useState } from 'react';
 import { Avatar, ButtonBase, Stack, Typography } from '@mui/material';
+import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded';
+import BankAccountDialog from './BankAccountDialog';
 import CollectionsBookmarkOutlinedIcon from '@mui/icons-material/CollectionsBookmarkOutlined';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import { useTranslations } from 'next-intl';
-import { AppErrorState, AppLoadingState, AppPageContainer, AppPageHeader } from '@/base/components/ui';
+import { AppErrorState, AppLoadingState, AppPageContainer, AppPageHeader, AppToast } from '@/base/components/ui';
 import AppPreferenceGroup from '@/base/components/preferences/AppPreferenceGroup';
 import AppPreferenceRow from '@/base/components/preferences/AppPreferenceRow';
 import { getUserInitials } from '@/base/utils';
@@ -20,6 +22,9 @@ const ProfileView = () => {
   const preferences = useTranslations('preferences');
   const { user, isLoading, error, refetchUser } = useUserContext();
   const [editOpen, setEditOpen] = useState(false);
+  const bank = useTranslations('bankAccount');
+  const [bankOpen, setBankOpen] = useState(false);
+  const [notice, setNotice] = useState<'saved' | 'removed'>();
   const account = isLoading ? <AppLoadingState local /> : error || !user ? <AppErrorState status={error?.status} onRetry={() => refetchUser()} /> : (
     <AppPreferenceGroup title={preferences('accountGroup')}>
       <ButtonBase onClick={() => setEditOpen(true)} aria-label={t('editProfile')} aria-haspopup="dialog"
@@ -36,6 +41,13 @@ const ProfileView = () => {
           <Typography color="text.secondary" sx={{ fontSize: 12, overflowWrap: 'anywhere' }}>{user.email}</Typography>
         </Stack>
         <ChevronRightRoundedIcon sx={{ fontSize: 20, color: 'text.secondary', flexShrink: 0 }} />
+      </ButtonBase>
+      <ButtonBase onClick={() => setBankOpen(true)} aria-haspopup="dialog"
+        sx={{ width: '100%', textAlign: 'left', borderRadius: 'var(--app-radius-small)',
+          '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }}>
+        <AppPreferenceRow compact icon={<AccountBalanceRoundedIcon />} label={bank('title')}>
+          <ChevronRightRoundedIcon sx={{ fontSize: 20, color: 'text.secondary', flexShrink: 0 }} />
+        </AppPreferenceRow>
       </ButtonBase>
       <ButtonBase component={Link} href="/profile/collections"
         sx={{
@@ -54,6 +66,9 @@ const ProfileView = () => {
       <AppPageHeader title={t('pageTitle')} />
       <SettingsView account={account} />
     </Stack>
+    {user && bankOpen && <BankAccountDialog key={user.id} onClose={() => setBankOpen(false)}
+      onSaved={deleted => { setBankOpen(false); setNotice(deleted ? 'removed' : 'saved'); }} />}
+    <AppToast open={!!notice} severity="success" message={notice && bank(notice)} onClose={() => setNotice(undefined)} />
     {user && <ProfileDialog open={editOpen} onClose={() => setEditOpen(false)} user={user} />}
   </AppPageContainer>;
 };

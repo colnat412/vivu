@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Badge, Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
 import { useTranslations } from 'next-intl';
 import { flushSync } from 'react-dom';
 import { waitForMobileOverlayHistory } from '@/base/hooks/use-mobile-overlay-back';
 import { useRouter } from 'next/navigation';
+import { useAppNavigation } from '@/base/providers/AppNavigationProvider';
 import useNotificationActions from '../hooks/useNotificationActions';
 import {
   AppButton,
@@ -37,7 +38,8 @@ const NotificationInbox = ({
   const actions = useNotificationActions();
   const t = useTranslations('notification');
   const router = useRouter();
-  const { selectTrip, refetchTrips } = useTripContext();
+  const { navigate } = useAppNavigation();
+  const { selectTrip, refetchTrips, refreshTripList } = useTripContext();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [pending, setPending] = useState(false);
   const [readingAll, setReadingAll] = useState(false);
@@ -45,6 +47,7 @@ const NotificationInbox = ({
     'openError' | 'deleteError' | 'invitationError' | null
   >(null);
   const [notice, setNotice] = useState<NotificationItem | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const actionController = useRef(new AbortController());
   useEffect(() => {
@@ -58,32 +61,40 @@ const NotificationInbox = ({
     notifications.version,
   );
   const open = useCallback(
-    async (id: string) => {
+    async (target: NotificationItem | string) => {
       if (busy.current) return;
       busy.current = true;
       setPending(true);
       setActionError(null);
       const signal = actionController.current.signal;
       try {
-        const { data: item } = await actions.getItem({ id, signal });
-        const unavailable =
-          item.accessStatus && item.accessStatus !== 'AVAILABLE';
-        if (unavailable || !item.tripId) {
+        // Inbox rows already contain the authorized route. Push links only carry an ID.
+        const id = typeof target === 'string' ? target : target.id;
+        const item = typeof target !== 'string' && target.accessStatus === 'AVAILABLE' && target.tripId
+          ? target
+          : (await actions.getItem({ id, signal })).data;
+        if (signal.aborted) return;
+        if ((item.accessStatus && item.accessStatus !== 'AVAILABLE') || !item.tripId) {
           setNotice(item);
           await actions.markRead({ id, signal });
           await notifications.refresh();
           return;
         }
-        const destination = getNotificationDestination(item, crypto.randomUUID());
-        await actions.markRead({ id, signal });
-        if (signal.aborted) return;
-        selectTrip(item.tripId);
-        // Finish closing the mobile sheet's Back entry before changing routes.
+
+        const visitId = globalThis.crypto?.randomUUID?.() ?? String(Date.now());
+        const destination = getNotificationDestination(item, visitId);
+        if (!item.readAt) {
+          // This write must outlive the inbox, whose own controller aborts on close.
+          void actions.markRead({ id }).then(notifications.refresh).catch(() => undefined);
+        }
         flushSync(() => onClose());
+        // Let Back consume the mobile overlay entry before pushing the new route.
         await waitForMobileOverlayHistory();
-        router.push(destination);
-        void refetchTrips().catch(() => undefined);
-        void notifications.refresh().catch(() => undefined);
+        selectTrip(item.tripId);
+        if (navigate) navigate(destination);
+        else router.push(destination);
+        // The visit key remounts destination queries. Only refresh membership here.
+        void refreshTripList().catch(() => undefined);
       } catch {
         if (!signal.aborted) setActionError('openError');
       } finally {
@@ -91,7 +102,7 @@ const NotificationInbox = ({
         if (!signal.aborted) setPending(false);
       }
     },
-    [actions, notifications, onClose, refetchTrips, router, selectTrip],
+    [actions, navigate, notifications, onClose, refreshTripList, router, selectTrip],
   );
   const openRef = useRef(open);
   useEffect(() => {
@@ -180,8 +191,10 @@ const NotificationInbox = ({
         title={t('title')}
         titleAlign="left"
         mobilePresentation="screen"
+        surface="liquid"
+        contentRef={contentRef}
         paperSx={{
-          '& .MuiDialogTitle-root h2': { fontSize: 15 },
+          '& .MuiDialogTitle-root + .MuiDialogContent-root': { pt: 0 },
         }}
         headerActions={
           <Tooltip title={t('readAll')}>
@@ -206,29 +219,50 @@ const NotificationInbox = ({
         }
       >
         <Stack
-          spacing={1.5}
           aria-busy={pending || undefined}
-          sx={{ flex: 1, minHeight: 0 }}
+          sx={{ flex: '1 0 auto', minWidth: 0 }}
         >
-          <AppSegmentedControl
-            value={unreadOnly ? 'unread' : 'all'}
-            label={t('title')}
-            disabled={pending}
-            options={[
-              { value: 'all', label: t('all') },
-              { value: 'unread', label: t('unread') },
-            ]}
-            onChange={(value) => setUnreadOnly(value === 'unread')}
-          />
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              flex: 1,
-              minHeight: 0,
-              gap: 1.5,
-            }}
-          >
+          <Box sx={{
+            position: 'sticky', top: 0, zIndex: 2, py: 0.5,
+            bgcolor: { xs: 'background.paper', sm: 'transparent' },
+          }}>
+            <AppSegmentedControl
+              value={unreadOnly ? 'unread' : 'all'}
+              label={t('title')}
+              disabled={pending}
+              buttonSx={{ '& .MuiTypography-root': { fontSize: 13 } }}
+              options={[
+                { value: 'all', label: t('all') },
+                {
+                  value: 'unread',
+                  label: (
+                    <>
+                      <Typography component="span" noWrap sx={{ fontWeight: unreadOnly ? 600 : 500 }}>
+                        {t('unread')}
+                      </Typography>
+                      {notifications.count > 0 && (
+                        <Badge
+                          badgeContent={notifications.count}
+                          max={99}
+                          color="primary"
+                          sx={{ '& .MuiBadge-badge': {
+                            position: 'static', transform: 'none', ml: 0.25, px: 0.5,
+                            minWidth: 16, height: 16, fontSize: 10, fontWeight: 600,
+                            ...(unreadOnly && { bgcolor: 'primary.contrastText', color: 'primary.main' }),
+                          } }}
+                        />
+                      )}
+                    </>
+                  ),
+                },
+              ]}
+              onChange={(value) => {
+                if (contentRef.current) contentRef.current.scrollTop = 0;
+                setUnreadOnly(value === 'unread');
+              }}
+            />
+          </Box>
+          <Stack sx={{ flex: '1 0 auto', minWidth: 0, gap: 1.5 }}>
             {actionError && (
               <Typography role="alert" color="error">
                 {t(actionError)}
@@ -246,7 +280,7 @@ const NotificationInbox = ({
             <NotificationList
               items={page.items}
               disabled={pending}
-              onOpen={(id) => void open(id)}
+              onOpen={(item) => void open(item)}
               onDelete={(id) => void deleteNotification(id)}
               onInvitationResponse={(id, accept) =>
                 void respondToInvitation(id, accept)
@@ -264,11 +298,12 @@ const NotificationInbox = ({
                 {t(page.loading ? 'loadingPrevious' : 'loadPrevious')}
               </AppButton>
             )}
-          </Box>
+          </Stack>
         </Stack>
       </AppDialog>
       <AppDialog
         open={Boolean(notice)}
+        surface="liquid"
         onClose={() => setNotice(null)}
         title={t('title')}
       >

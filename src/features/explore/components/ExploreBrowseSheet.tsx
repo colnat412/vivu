@@ -9,6 +9,8 @@ import type useExplorePlaces from "../hooks/useExplorePlaces";
 import type { ExploreItinerary } from "../types";
 import PublishedTripPicker from "./PublishedTripPicker";
 import ExplorePlaceSuggestions from "./ExplorePlaceSuggestions";
+import ExploreTripTarget from "./ExploreTripTarget";
+import { useOptionalTripContext } from "@/features/trip/context/TripContext";
 import AppSheetHandle from "@/base/components/ui/AppSheetHandle";
 import ExploreFilters from "./ExploreFilters";
 import type useExploreMapSearch from "../hooks/useExploreMapSearch";
@@ -49,6 +51,8 @@ const ExploreBrowseSheet = ({ visible, tab, onTabChange, model, onChooseTrip, on
   search, onAdd, level, onLevelChange, onPanelInsetChange }: Props) => {
   const t = useTranslations("explore");
   const collapsed = level === "peek";
+  const tripContext = useOptionalTripContext();
+  const target = tab === "places" && !collapsed ? tripContext : null;
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = panel.current;
@@ -80,8 +84,12 @@ const ExploreBrowseSheet = ({ visible, tab, onTabChange, model, onChooseTrip, on
       <AppSheetHandle targetRef={panel} onDismiss={shrink} onExpand={expand}
         onActivate={() => level === "full" ? onLevelChange("peek") : expand()}
         expanded={!collapsed} label={t(level === "full" ? "collapseBrowse" : "expandBrowse")} />
-      <Box sx={{ px: 1.5, pb: 1, flexShrink: 0, width: "100%", maxWidth: 480, alignSelf: "center" }}>
-        <AppSegmentedControl value={tab} label={t("discover")} surface="transparent"
+      {target?.activeTrip && <ExploreTripTarget trip={target.activeTrip} onChange={next => {
+        search.clear();
+        target.selectTrip(next.id);
+      }} />}
+      <Box sx={{ px: 1.5, pb: target?.activeTrip ? 0.25 : 1, flexShrink: 0, width: "100%", maxWidth: 480, alignSelf: "center" }}>
+        <AppSegmentedControl value={tab} label={t("discover")} surface="transparent" shape="rounded"
           options={[{ value: "itineraries", label: t("itineraries") }, { value: "places", label: t("places") }]}
           sx={{
             bgcolor: "action.hover",

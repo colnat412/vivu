@@ -1,5 +1,6 @@
 import type { MapCoordinates } from "@/base/types/maps";
 export const PLACE_CATEGORIES = ["SIGHT", "FOOD", "STAY", "OTHER"] as const;
+export const PLACE_ACTIVITY_CATEGORIES = { SIGHT: "VISIT", FOOD: "FOOD_BEVERAGE", STAY: "ACCOMMODATION", OTHER: "OTHER" } as const;
 export type PlaceCategory = (typeof PLACE_CATEGORIES)[number];
 export interface PlaceBounds {
   west: number;

@@ -7,6 +7,8 @@ import { dropdownSelectedSurface, glassSurface, selectedSurface } from './surfac
 import { interactionTransition } from './interactions';
 import { APP_PRIMARY_COLORS, APP_THEME_COLORS } from '@/base/constants/brand';
 
+const outlinedFieldMinHeight = 44;
+
 const brandPalette = {
   primary: APP_PRIMARY_COLORS,
   secondary: {
@@ -189,7 +191,7 @@ const appTheme = createTheme({
           const palette = theme.vars?.palette ?? theme.palette;
 
           return {
-            minHeight: 44,
+            minHeight: outlinedFieldMinHeight,
             // Khuyết viền theo label vẫn cập nhật ngay, không animate kích thước.
             '& .MuiOutlinedInput-notchedOutline legend': { transition: 'none' },
             borderRadius: 'var(--app-radius-control)',
@@ -247,10 +249,14 @@ const appTheme = createTheme({
     },
     MuiInputLabel: {
       styleOverrides: {
-        root: ({ theme }) => {
+        root: ({ theme, ownerState }) => {
           const palette = theme.vars?.palette ?? theme.palette;
 
           return {
+            // Center the resting label on the field, independent of any helper text below.
+            ...(ownerState.variant === 'outlined' && !ownerState.shrink && {
+              transform: `translate(14px, calc(${outlinedFieldMinHeight / 2}px - 50%)) scale(1)`,
+            }),
             color: palette.text.secondary,
             fontWeight: 500,
             '&.Mui-focused': { color: palette.primary.main },
@@ -339,6 +345,8 @@ const appTheme = createTheme({
     },
     MuiAutocomplete: {
       styleOverrides: {
+        popupIndicator: { '&:hover': { backgroundColor: 'transparent', color: 'inherit' } },
+        clearIndicator: { '&:hover': { backgroundColor: 'transparent', color: 'inherit' } },
         root: ({ ownerState }) => ownerState.multiple || ownerState.size === 'small' ? {} : {
           // Single-value form fields share the outlined text input's vertical padding.
           '& .MuiOutlinedInput-root.MuiAutocomplete-inputRoot': {

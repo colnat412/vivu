@@ -10,7 +10,7 @@ import { AppLoadingState, AppEmptyState, AppButton, AppFloatingActionButton, App
 
 
 import { useState } from 'react';
-import { Box, Stack } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
 
 import { useTripPermissions } from '@/features/trip/hooks/useTripPermissions';
@@ -216,7 +216,11 @@ const SettlementOverview = () => {
         />
       ) : undefined}
     >
-      <AppPageHeader title={t('pageTitle')} />
+      <AppPageHeader title={t('pageTitle')} titleActions={
+        <Typography component="span" sx={{ color: 'text.secondary', fontSize: 12, fontWeight: 600 }}>
+          {currency}
+        </Typography>
+      } />
       {summaryError && <AppErrorState compact status={summaryError.status} onRetry={() => refetch()} />}
 
       <Box inert={viewBusy} aria-busy={viewBusy} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', minWidth: 0, gap: PAGE_SPACING, opacity: viewBusy ? 0.65 : 1 }}>
@@ -231,6 +235,7 @@ const SettlementOverview = () => {
         <AppSectionHeader title={t('suggestedTitle')} count={workspace?.suggestedSettlements.pagination.totalElements ?? 0} />
 
         <SuggestedSettlementsList
+          tripId={String(currentTrip.id)}
           key={tripId}
           suggestedSettlements={workspace?.suggestedSettlements.items ?? []}
           pagination={workspace?.suggestedSettlements.pagination ?? emptyPagination}

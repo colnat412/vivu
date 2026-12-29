@@ -2,7 +2,7 @@ import type { NotificationItem } from '../types';
 
 export const NOTIFICATION_VISIT_PARAM = 'notificationVisit';
 
-/** Called only after the detail endpoint has authorized access to this trip. */
+/** Inbox and detail responses include trip links only while access is available. */
 export function getNotificationDestination(
   item: Pick<NotificationItem, 'type' | 'tripId' | 'dayId'>,
   visitId: string,

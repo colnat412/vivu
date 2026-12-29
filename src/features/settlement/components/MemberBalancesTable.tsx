@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Avatar, Box, Stack } from '@mui/material';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { AppCard, AppEmptyState, AppFilterChipGroup, AppSectionHeader, AppStatusChip, AppPagination } from '@/base/components/ui';
 import { formatCurrency, getUserInitials } from '@/base/utils';
@@ -26,6 +26,7 @@ const MemberBalancesTable = ({
   currency, balanceFilter, onFilterChange, pagination, onPageChange,
 }: MemberBalancesTableProps) => {
   const t = useTranslations('settlement');
+  const locale = useLocale();
   const { user } = useUserContext();
   const visibleMembers = memberBalances;
 
@@ -65,7 +66,7 @@ const MemberBalancesTable = ({
                   key={member.userId}
                   avatar={<Avatar src={member.avatarUrl || undefined} sx={listStyles.avatar}>{getUserInitials(name)}</Avatar>}
                   title={name + (isYou ? ' (' + t('you') + ')' : '')}
-                  amount={formatCurrency(Math.abs(member.netBalance), currency)}
+                  amount={formatCurrency(Math.abs(member.netBalance), currency, locale, false)}
                   status={<AppStatusChip tone={member.status === 'OWED' ? 'success' : member.status === 'OWES' ? 'error' : 'neutral'} label={status} />}
                 />
               );

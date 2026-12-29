@@ -31,7 +31,7 @@ const OverviewDetails = ({ trip, now }: OverviewDetailsProps) => {
       </Stack>
     </Box>
     {showUpcoming && <TripItineraryPreview key={`itinerary-${trip.id}-${planRevision}`} trip={trip} now={now} />}
-    <TripPlaceSuggestions trip={trip} onActivityAdded={() => setPlanRevision(value => value + 1)} />
+    <TripPlaceSuggestions key={trip.id} trip={trip} onActivityAdded={() => setPlanRevision(value => value + 1)} />
     <TemplateLibrary compact />
   </Stack>;
 };

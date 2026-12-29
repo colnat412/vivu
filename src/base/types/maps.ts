@@ -22,6 +22,8 @@ export interface MapPlacePrediction {
   description: string;
   source: MapsSource;
   coordinates?: MapCoordinates;
+  distanceKm?: number;
+  landmarkTitle?: string;
 }
 
 export interface MapDistanceElement {

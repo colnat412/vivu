@@ -10,19 +10,21 @@ interface TripCountdownProps {
   now: Date | null;
 }
 
-const TripCountdown = ({ trip, now }: TripCountdownProps) => {
+export function useTripCountdownLabel(trip: Trip, now: Date | null) {
   const t = useTranslations('overview.countdown');
-  if (!now) return null;
+  if (!now) return undefined;
   const timing = getTripTiming(trip, now);
-  if (timing.phase === 'unknown') return null;
-  const label =
-    timing.phase === 'upcoming'
-      ? t('upcoming', { count: timing.count })
-      : timing.phase === 'active'
-        ? t(timing.count === 1 ? 'lastDay' : 'remaining', {
-            count: timing.count,
-          })
-        : t(timing.phase);
+  if (timing.phase === 'unknown') return undefined;
+  if (timing.phase === 'upcoming') return t('upcoming', { count: timing.count });
+  if (timing.phase === 'active') {
+    return t(timing.count === 1 ? 'lastDay' : 'remaining', { count: timing.count });
+  }
+  return t(timing.phase);
+}
+
+const TripCountdown = ({ trip, now }: TripCountdownProps) => {
+  const label = useTripCountdownLabel(trip, now);
+  if (!label) return null;
   return (
     <Typography
       sx={{

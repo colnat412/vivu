@@ -75,7 +75,7 @@ const AppTripSwitcher = ({ actions, navigateOnSelect = true, compact = false, de
   }
 
   if (isLoading && !activeTrip) {
-    return <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 48 }}><AppLoadingIndicator /></Box>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', minHeight: compact ? 44 : 48 }}><AppLoadingIndicator /></Box>;
   }
   if (!activeTrip) {
     return (
@@ -124,8 +124,9 @@ const AppTripSwitcher = ({ actions, navigateOnSelect = true, compact = false, de
           minWidth: 0,
           width: '100%',
           maxWidth: '100%',
-          minHeight: description ? 52 : compact ? 44 : 48,
-          px: 1.5,
+          minHeight: compact ? 44 : description ? 52 : 48,
+          px: compact ? 1.25 : 1.5,
+          ...(compact && { py: 0.5 }),
           color: 'text.primary',
           bgcolor: compact ? 'background.paper' : 'action.hover',
           border: 1,
@@ -146,10 +147,10 @@ const AppTripSwitcher = ({ actions, navigateOnSelect = true, compact = false, de
       >
         <Stack
           direction="row"
-          spacing={compact ? 1 : 1.25}
+          spacing={compact ? 0.75 : 1.25}
           sx={{ width: '100%', minWidth: 0, alignItems: 'center' }}
         >
-          {compact ? <LuggageOutlinedIcon sx={{ fontSize: 20, flexShrink: 0, color: 'text.secondary' }} /> : <Avatar
+          {compact ? <LuggageOutlinedIcon sx={{ fontSize: 18, flexShrink: 0, color: 'text.secondary' }} /> : <Avatar
             src={getTripCoverUrl(activeTrip)}
             alt={activeTrip.name}
             variant="rounded"
@@ -168,17 +169,17 @@ const AppTripSwitcher = ({ actions, navigateOnSelect = true, compact = false, de
             <Typography
               component="span"
               noWrap
-              sx={{ display: 'block', fontWeight: 700, fontSize: '15px', lineHeight: 1.4, color: 'text.primary' }}
+              sx={{ display: 'block', fontWeight: 700, fontSize: compact ? 14 : 15, lineHeight: compact ? 1.25 : 1.4, color: 'text.primary' }}
             >
               {activeTrip.name}
             </Typography>
             {description && <Typography component="span" id={`${popoverId}-summary`} noWrap title={description}
-              sx={{ display: 'block', fontSize: 12, lineHeight: 1.4, fontWeight: 500, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+              sx={{ display: 'block', fontSize: 12, lineHeight: compact ? 1.25 : 1.4, fontWeight: 500, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
               {description}
             </Typography>}
           </Box>
           <ExpandMoreRoundedIcon
-            sx={{ flexShrink: 0, color: 'text.secondary', fontSize: '20px' }}
+            sx={{ flexShrink: 0, color: 'text.secondary', fontSize: compact ? 18 : 20 }}
           />
         </Stack>
       </AppButton>

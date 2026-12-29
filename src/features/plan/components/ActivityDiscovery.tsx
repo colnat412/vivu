@@ -9,6 +9,7 @@ import { AppEmptyState, AppTextField, AppFilterChipGroup, AppLoadingState, AppIn
 import { LocationFieldRow, pointLabel } from './ActivityPinPicker';
 import AppMascot from '@/base/components/ui/AppMascot';
 import { ACTIVITY_CATEGORIES, CATEGORY_CONFIG } from '@/base/constants';
+import { displayPlaceTitle, photoPlace } from '@/features/trip/utils/place-photos';
 import PlaceThumbnail, { PhotoCredits, usePlacePhotos } from '@/features/trip/components/PlaceThumbnail';
 import useActivityDiscovery from '../hooks/useActivityDiscovery';
 import type { ActivityCategory } from '../types';
@@ -31,7 +32,7 @@ const ActivityDiscovery = ({ destination, category, disabled, onCategoryChange, 
   const resultKey = JSON.stringify([destination.trim(), category, search.trim()]);
   const visibleCount = page.key === resultKey ? page.count : 6;
   const { options, loading, error } = useActivityDiscovery(destination, category, search, disabled);
-  const photos = usePlacePhotos(options.slice(0, visibleCount).map(place => place.mainText), destination);
+  const photos = usePlacePhotos(options.slice(0, visibleCount).map(photoPlace), destination);
   const prompt = !search.trim() && destination.trim().length < 2 ? 'discoveryDestinationRequired'
     : search.trim().length === 1 ? 'discoverySearchMinLength'
     : category === 'OTHER' && !search.trim() ? 'discoverySearchRequired' : null;
@@ -55,7 +56,10 @@ const ActivityDiscovery = ({ destination, category, disabled, onCategoryChange, 
         <AppTextField label={j('search')} value={search} disabled={disabled} onChange={(event) => setSearch(event.target.value)}
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }} />
       </LocationFieldRow>
-      <Typography component="h3" sx={{ fontWeight: 700 }}>{search.trim() ? j('searchResults') : destination ? j('suggestions', { destination }) : j('choose')}</Typography>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography component="h3" sx={{ fontWeight: 700 }}>{search.trim() ? j('searchResults') : destination ? j('suggestions', { destination }) : j('choose')}</Typography>
+        <PhotoCredits photos={photos} />
+      </Stack>
       </Stack>
       {prompt ? <AppEmptyState compact title={j(prompt)} /> : loading ? <AppLoadingState local sx={{ flex: '1 1 0', minHeight: 0 }} /> : error ? (
         <Typography role="status" color="text.secondary">{j('unavailable')}</Typography>
@@ -68,9 +72,9 @@ const ActivityDiscovery = ({ destination, category, disabled, onCategoryChange, 
             <ButtonBase key={`${place.source}-${place.placeId}`} disabled={disabled} onClick={() => onChoose(place)}
               sx={{ px: 1, py: 1, gap: 1.5, textAlign: 'left', justifyContent: 'flex-start', borderRadius: 0, minHeight: 72,
                 '&:hover': { bgcolor: 'action.hover' }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }}>
-              <PlaceThumbnail src={photos.find(photo => photo.title === place.mainText)?.src}>{CATEGORY_CONFIG[category].icon}</PlaceThumbnail>
+              <PlaceThumbnail photo={photos.find(photo => photo.id === place.placeId)}>{CATEGORY_CONFIG[category].icon}</PlaceThumbnail>
               <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-                <Typography sx={{ fontWeight: 700 }}>{place.mainText}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{displayPlaceTitle(place.mainText)}</Typography>
                 <Typography variant="caption" color="text.secondary">{place.secondaryText}</Typography>
               </Box>
               <ChevronRightRoundedIcon sx={{ color: 'text.secondary', flexShrink: 0 }} />
@@ -82,7 +86,6 @@ const ActivityDiscovery = ({ destination, category, disabled, onCategoryChange, 
             hasMore={options.length > visibleCount}
             onLoadMore={() => setPage((current) => ({ key: resultKey,
               count: Math.min((current.key === resultKey ? current.count : 6) + 6, options.length) }))} />
-          <PhotoCredits photos={photos} />
         </Box>
       ) : <AppEmptyState compact title={j('empty')} />}
     </Stack>

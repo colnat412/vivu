@@ -21,7 +21,7 @@ const AppPagination = ({
       count={count}
       size={size}
       siblingCount={siblingCount ?? 0}
-      boundaryCount={boundaryCount ?? (isNarrow ? 0 : isCompact ? 1 : 2)}
+      boundaryCount={boundaryCount ?? (isNarrow ? 0 : isCompact || size === 'small' ? 1 : 2)}
       showFirstButton={showFirstButton}
       showLastButton={showLastButton}
       sx={[
@@ -33,15 +33,15 @@ const AppPagination = ({
             display: 'flex',
             justifyContent: 'flex-end',
             alignSelf: 'flex-end',
-            '& .MuiPagination-ul': { gap: size === 'small' ? 1.5 : { xs: 0.5, sm: 0.75 }, justifyContent: 'flex-end',
-              ...(size === 'small' && { minHeight: 44, px: 0.75 }) },
+            '& .MuiPagination-ul': { gap: size === 'small' ? 2 : { xs: 0.5, sm: 0.75 }, justifyContent: 'flex-end',
+              ...(size === 'small' && { minHeight: 44, px: 1 }) },
             '& .MuiPaginationItem-root': {
-              minWidth: size === 'small' ? 32 : 44,
-              height: size === 'small' ? 32 : 44,
+              minWidth: size === 'small' ? 28 : 44,
+              height: size === 'small' ? 28 : 44,
               ...(size === 'small' && {
                 position: 'relative',
                 // Keep a 44px touch target around the smaller visible control.
-                '&::before': { content: '""', position: 'absolute', inset: -6 },
+                '&::before': { content: '""', position: 'absolute', inset: -8 },
               }),
               margin: 0,
               p: 0,
@@ -72,7 +72,7 @@ const AppPagination = ({
                 borderColor: 'transparent',
               },
             },
-            '& .MuiPaginationItem-icon': { fontSize: size === 'small' ? 18 : 20 },
+            '& .MuiPaginationItem-icon': { fontSize: size === 'small' ? 16 : 20 },
             '& .MuiPaginationItem-ellipsis': {
               minWidth: 16,
               height: 44,

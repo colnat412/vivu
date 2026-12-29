@@ -10,6 +10,7 @@ import SuggestedSettlementCard from './SuggestedSettlementCard';
 import type { Settlement, SuggestedSettlement, SettlementPagination } from '../types';
 
 export interface SuggestedSettlementsListProps {
+  tripId: string;
   suggestedSettlements: SuggestedSettlement[];
   settlements?: Settlement[];
   canSettle?: (settlement: SuggestedSettlement) => boolean;
@@ -18,7 +19,7 @@ export interface SuggestedSettlementsListProps {
   onPageChange: (page: number) => void;
 }
 
-const SuggestedSettlementsList = ({ suggestedSettlements, onSettle, canSettle, settlements = [], pagination, onPageChange }: SuggestedSettlementsListProps) => {
+const SuggestedSettlementsList = ({ tripId, suggestedSettlements, onSettle, canSettle, settlements = [], pagination, onPageChange }: SuggestedSettlementsListProps) => {
   const t = useTranslations('settlement');
 
   if (suggestedSettlements.length === 0) {
@@ -30,7 +31,7 @@ const SuggestedSettlementsList = ({ suggestedSettlements, onSettle, canSettle, s
     <Stack spacing={1} sx={{ minWidth: 0 }}>
       <Box role="list" aria-label={t('suggestedTitle')} sx={{ width: '100%', minWidth: 0 }}>
         {visible.map((item, index) => (
-          <SuggestedSettlementCard key={`${item.fromUserId}-${item.toUserId}-${index}`} settlement={item}
+          <SuggestedSettlementCard key={`${item.fromUserId}-${item.toUserId}-${index}`} tripId={tripId} settlement={item}
             pending={hasPendingPayment(settlements, item.fromUserId, item.toUserId, item.currency)}
             onSettle={canSettle?.(item) === false || hasPendingPayment(settlements, item.fromUserId, item.toUserId, item.currency) ? undefined : onSettle} />
         ))}

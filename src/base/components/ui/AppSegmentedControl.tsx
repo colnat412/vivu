@@ -3,7 +3,7 @@
 import type { ReactNode, KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { Box, ButtonBase, Tooltip, Typography, type SxProps, type Theme } from '@mui/material';
-import { segmentedFrame, segmentedIndicator, SEGMENTED_GAP, SEGMENTED_PADDING, SEGMENTED_RADIUS } from '@/base/theme/segmented-control';
+import { roundedTabSx, segmentedFrame, segmentedIndicator, SEGMENTED_GAP, SEGMENTED_PADDING, SEGMENTED_RADIUS } from '@/base/theme/segmented-control';
 import { useAppNavigation } from '@/base/providers/AppNavigationProvider';
 
 export interface AppSegmentOption<T extends string | number> {
@@ -25,11 +25,12 @@ export interface AppSegmentedControlProps<T extends string | number> {
   sx?: SxProps<Theme>;
   buttonSx?: SxProps<Theme>;
   surface?: 'glass' | 'transparent';
+  shape?: 'pill' | 'rounded';
 }
 
-/** One capsule geometry for route tabs and exclusive mode selectors. */
+/** Shared control for route tabs and exclusive mode selectors. */
 export default function AppSegmentedControl<T extends string | number>({
-  options, value, label, onChange, disabled = false, sx, buttonSx, surface = 'glass',
+  options, value, label, onChange, disabled = false, sx, buttonSx, surface = 'glass', shape = 'pill',
 }: AppSegmentedControlProps<T>) {
   const { pathname, isNavigating, navigate } = useAppNavigation();
   const pendingOption = isNavigating ? options.find(option => option.href?.split(/[?#]/, 1)[0] === pathname) : undefined;
@@ -47,7 +48,12 @@ export default function AppSegmentedControl<T extends string | number>({
     buttons[next].focus();
   };
   return <Box component={navigation ? 'nav' : 'div'} role={navigation ? undefined : 'group'} aria-label={label} onKeyDown={moveFocus}
-    sx={[theme => ({ ...segmentedFrame(theme, surface), gridTemplateColumns: `repeat(${Math.max(1, options.length)}, minmax(0, 1fr))` }), ...(Array.isArray(sx) ? sx : sx ? [sx] : []), { borderRadius: SEGMENTED_RADIUS, cornerShape: 'round' }]}>
+    sx={[
+      theme => ({ ...segmentedFrame(theme, surface), gridTemplateColumns: `repeat(${Math.max(1, options.length)}, minmax(0, 1fr))` }),
+      shape === 'rounded' && roundedTabSx,
+      ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      { borderRadius: SEGMENTED_RADIUS, cornerShape: 'round' },
+    ]}>
     {options.map((option, index) => <Box key={option.value} aria-hidden="true" data-segment-surface
       sx={{ gridRow: 1, gridColumn: index + 1, minWidth: 0, borderRadius: SEGMENTED_RADIUS, pointerEvents: 'none' }} />)}
     {activeIndex >= 0 && <Box aria-hidden="true" data-segment-indicator sx={theme => ({

@@ -1,50 +1,46 @@
 'use client';
 
-import { useId } from 'react';
-import { Divider, Stack, Typography } from '@mui/material';
-import { useTranslations } from 'next-intl';
-import AppCard from '@/base/components/ui/AppCard';
+import { useMemo } from 'react';
+import { Stack } from '@mui/material';
 import useCurrentTime from '@/base/hooks/use-current-time';
-import { formatDate } from '@/base/utils/date';
-import { groupNotificationsByDate, type NotificationDateGroup } from '../lib/notification-date-groups';
+import { safeHttpUrl } from '@/base/utils';
+import { parseDate } from '@/base/utils/date';
+import { useTripContext } from '@/features/trip/context/TripContext';
 import type { NotificationItem } from '../types';
 import NotificationListItem from './NotificationListItem';
 
 interface NotificationListProps {
   items: NotificationItem[];
   disabled: boolean;
-  onOpen: (id: string) => void;
+  onOpen: (item: NotificationItem) => void;
   onDelete: (id: string) => void;
   onInvitationResponse?: (id: string, accept: boolean) => void;
 }
 
-const NotificationList = ({ items, disabled, onOpen, onDelete, onInvitationResponse }: NotificationListProps) => {
-  const t = useTranslations('notification');
+const NotificationList = ({ items, ...actions }: NotificationListProps) => {
   const now = useCurrentTime();
-  const listId = useId();
-  const groups = groupNotificationsByDate(items, now);
-  const getGroupTitle = (group: NotificationDateGroup) => {
-    if (group.daysAgo === 0) return t('dateGroups.today');
-    if (group.daysAgo === 1) return t('dateGroups.yesterday');
-    if (group.daysAgo === 2) return t('dateGroups.twoDaysAgo');
-    if (group.dateKey === 'unknown') return t('dateGroups.unknown');
-    return formatDate(group.dateKey, 'DD/MM/YYYY');
-  };
+  const { trips } = useTripContext();
+  const covers = useMemo(() => new Map(
+    trips.map(trip => [String(trip.id), safeHttpUrl(trip.coverUrl)]),
+  ), [trips]);
+  const newestFirst = useMemo(() => [...items].sort((left, right) =>
+    (parseDate(right.createdAt)?.getTime() ?? -Infinity) - (parseDate(left.createdAt)?.getTime() ?? -Infinity),
+  ), [items]);
 
-  return <Stack spacing={1.5}>
-    {groups.map(group => {
-      const headingId = `${listId}-${group.dateKey}`;
-      return <Stack component="section" aria-labelledby={headingId} key={group.dateKey} spacing={0.75}>
-        <Typography id={headingId} component="h3" sx={{ px: 0.5, fontSize: 11, fontWeight: 600, color: 'text.secondary', letterSpacing: 0.6 }}>
-          {getGroupTitle(group)}
-        </Typography>
-        <AppCard variant="outlined" contentSx={{ p: 0 }} sx={{ p: 0, boxShadow: 'none', border: 0 }}>
-          <Stack divider={<Divider sx={{ mx: 1.25 }} />}>
-            {group.items.map(item => <NotificationListItem key={item.id} item={item} now={now} disabled={disabled} onOpen={onOpen} onDelete={onDelete} onInvitationResponse={onInvitationResponse} />)}
-          </Stack>
-        </AppCard>
-      </Stack>;
-    })}
-  </Stack>;
+  if (!items.length) return null;
+  return (
+    <Stack role="list" data-liquid-list="notifications">
+      {newestFirst.map(item => (
+        <NotificationListItem
+          key={item.id}
+          item={item}
+          now={now}
+          coverUrl={item.tripId && (!item.accessStatus || item.accessStatus === 'AVAILABLE')
+            ? covers.get(item.tripId) : undefined}
+          {...actions}
+        />
+      ))}
+    </Stack>
+  );
 };
 export default NotificationList;
