@@ -361,6 +361,15 @@
     }
   },
   "overview": {
+    "header": {
+      "completed": "Đã kết thúc",
+      "daysLeft": "Còn {count} ngày",
+      "spent": "Chi tiêu",
+      "places": "Địa điểm",
+      "photos": "Ảnh",
+      "outstanding": "Còn {amount} chưa chia",
+      "between": "Giữa {count} người"
+    },
     "budget": "Ngân sách",
     "itineraryError": "Chưa thể tải lịch trình.",
     "budgetError": "Chưa thể tải ngân sách.",
@@ -373,8 +382,8 @@
     "budgetDisplay": {
       "budget": "Tổng ngân sách",
       "spent": "Đã dùng",
-      "recap": "Nhìn lại chuyến đi",
-      "recapDescription": "Xem lại chi tiêu của chuyến đi",
+      "recap": "Tổng kết chi tiêu",
+      "recapDescription": "Xem từng khoản chi và biểu đồ theo danh mục",
       "totalSpent": "Tổng chi tiêu thực tế",
       "noBudget": "Chưa đặt ngân sách"
     },
@@ -889,7 +898,7 @@
       "categoryLimitsTitle": "Hạn mức từng mục (tùy chọn)",
       "saveBudget": "Lưu ngân sách",
       "allocationStatus": "Đã phân bổ",
-      "warningOverAllocated": "Tổng các hạng mục vượt quá Tổng ngân sách {amount}!",
+      "warningOverAllocated": "Vượt {amount}",
       "syncTotalBudget": "Đồng bộ Tổng ngân sách",
       "remainingUnallocated": "Còn lại {amount} chưa phân bổ (quỹ dự phòng)",
       "exactAllocated": "Đã phân bổ khớp 100% ngân sách",
@@ -1522,6 +1531,7 @@
     "generatingTitle": "AI đang lên lịch trình và tối ưu chi phí cho bạn...",
     "generatingSubtitle": "Đang phân bổ các địa điểm, ước tính chi phí và xếp theo thứ tự thời gian.",
     "createTripFirst": "Tạo chuyến đi mới trước",
+    "tripSummary": "{days} ngày · {people} người",
     "generateCta": "Tạo lịch trình",
     "generatingCta": "Đang tạo lịch trình...",
     "successAlert": "Lịch trình AI đã được tạo và lưu thành công vào chuyến đi của bạn!",

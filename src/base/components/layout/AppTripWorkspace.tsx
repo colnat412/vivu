@@ -32,7 +32,7 @@ const AppTripWorkspace = ({ children }: AppTripWorkspaceProps) => {
       '& [data-segment-surface]': { display: 'none' },
     }} navigation={<>
     <AppTripWorkspaceHeader />
-    <Box sx={theme => ({ [theme.breakpoints.up(DESKTOP_NAV_BREAKPOINT)]: { display: 'none' } })}>
+    <Box data-trip-tabs sx={theme => ({ [theme.breakpoints.up(DESKTOP_NAV_BREAKPOINT)]: { display: 'none' } })}>
       <AppRouteTabs pill active={pathname} label={t('navigation')}
         buttonSx={tripTabButtonSx}
         items={TRIP_WORKSPACE_ITEMS.map(({ id, href, labelKey, icon }) => ({ id: href, href: tripId ? `${href}?tripId=${encodeURIComponent(tripId)}` : href, label: t(labelKey), icon, guideTarget: `nav-${id}` }))} />

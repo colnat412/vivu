@@ -47,7 +47,7 @@ const ringSlice = (from: number, to: number, sliceOuterRadius: number) => {
   const end = to - inset;
   const corner = Math.min(4, (end - start) * innerRadius / 4);
   const largeArc = (radius: number) => Number(end - start - 2 * corner / radius > Math.PI);
-  const at = (radius: number, angle: number) => point(radius, angle).join(' ');
+  const at = (radius: number, angle: number) => point(radius, angle).map(value => Number(value.toFixed(4))).join(' ');
 
   return [
     `M ${at(sliceOuterRadius, start + corner / sliceOuterRadius)}`,

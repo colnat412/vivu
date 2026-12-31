@@ -9,9 +9,9 @@ const AppCreateTripButton = () => {
   const t = useTranslations('navigation');
   const { openCreateTrip } = useTripContext();
   return <Tooltip title={t('createTrip')}><IconButton data-guide="create-trip" aria-label={t('createTrip')} onClick={openCreateTrip}
-    sx={(theme) => ({ width: 56, height: 56, flexShrink: 0, color: 'primary.contrastText',
-      background: `linear-gradient(135deg, ${(theme.vars?.palette ?? theme.palette).primary.main}, ${(theme.vars?.palette ?? theme.palette).primary.light})`,
+    sx={{ width: 56, height: 56, flexShrink: 0, color: 'primary.contrastText',
+      bgcolor: 'primary.main',
       boxShadow: 'none', '&:hover': { filter: 'brightness(1.06)' },
-      '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 } })}><AddRoundedIcon sx={{ fontSize: 28 }} /></IconButton></Tooltip>;
+      '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 } }}><AddRoundedIcon sx={{ fontSize: 28 }} /></IconButton></Tooltip>;
 };
 export default AppCreateTripButton;

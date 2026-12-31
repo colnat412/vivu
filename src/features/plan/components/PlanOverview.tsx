@@ -29,6 +29,7 @@ import PublishTemplateDialog from '@/features/plan-template/components/PublishTe
 import ShareTripDialog from '@/features/trip/components/ShareTripDialog';
 import { TRIP_SHARING_ENABLED } from '@/features/trip/constants/trip-features';
 import useTripPlan from '../hooks/useTripPlan';
+import useActivityPhotos from '../hooks/useActivityPhotos';
 import useDayActivities from '../hooks/useDayActivities';
 import {
   useUpdateActivityStatus,
@@ -57,6 +58,7 @@ import DeleteActivityDialog from './DeleteActivityDialog';
 import EditActivityDialog from './EditActivityDialog';
 import ActivityDetailDialog from './ActivityDetailDialog';
 import OptimizeRouteDialog from './OptimizeRouteDialog';
+import useTripWeather from '@/features/trip/hooks/useTripWeather';
 import PlanDayTabs from './PlanDayTabs';
 import PlanDayToolbar from './PlanDayToolbar';
 import PlanHeader from './PlanHeader';
@@ -92,6 +94,7 @@ const PlanOverview = ({
     isLoading: tripLoading,
   } = useTripContext();
   const tripId = activeTrip?.id;
+  const { weather } = useTripWeather(activeTrip);
   const router = useRouter();
   // only get selected day
   const {
@@ -173,6 +176,9 @@ const PlanOverview = ({
     fetchAllPages: fetchAllDayActivities,
     refetch: refetchDayActivities,
   } = useDayActivities({ tripId, dayId: selectedDay?.id });
+
+  const photoDestination = activeTrip?.destination ?? overview?.destination ?? '';
+  const placePhotos = useActivityPhotos(dayActivities, photoDestination);
 
   if (viewingActivity && (viewingActivity.tripId !== String(tripId) || viewingActivity.dayId !== String(selectedDay?.id))) {
     setViewingActivity(null);
@@ -420,7 +426,7 @@ const PlanOverview = ({
             onSelectActivity={id => setMapSelection(previous => ({ id, sequence: previous.sequence + 1, context: `${tripId}:${activeDayId}` }))} />
         ) : null}
         navigation={!isLoading && !isStale && !planError && days.length > 0 ? (
-          <PlanDayTabs days={days} selectedDayId={activeDayId}
+          <PlanDayTabs days={days} forecast={weather?.forecast} selectedDayId={activeDayId}
             currency={overview?.baseCurrency ?? activeTrip?.baseCurrency ?? 'VND'}
             onSelectDay={(dayId) => setSelectedDayId(dayId)} />
         ) : null}
@@ -502,6 +508,7 @@ const PlanOverview = ({
               <DayTimelineList
                 key={`${tripId}:${selectedDay?.id}`}
                 activities={dayActivities}
+                placePhotos={placePhotos}
                 highlightedActivityId={mapSelection.context === `${tripId}:${activeDayId}` ? mapSelection.id : ''}
                 highlightSequence={mapSelection.sequence}
                 onReorder={canWrite && !isLoadingRoute && !optimizeDialogOpen && !planError ? handleReorderActivities : undefined}
@@ -559,6 +566,7 @@ const PlanOverview = ({
 
       <ActivityDetailDialog
         activity={detailActivity}
+        placePhoto={detailActivity ? placePhotos.get(detailActivity.id) : undefined}
         currency={overview?.baseCurrency ?? activeTrip.baseCurrency ?? 'VND'}
         onClose={() => setViewingActivity(null)}
         onEdit={canWrite ? (activity) => {

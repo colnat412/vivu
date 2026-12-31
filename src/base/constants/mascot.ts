@@ -1,1 +1,1 @@
-export type MascotMood = 'welcome' | 'success' | 'warning' | 'error' | 'not_found' | 'empty_data' | 'loading' | 'forbidden' | 'processing' | 'maintenance' | 'celebration' | 'offline' | 'thinking' | 'sad' | 'finish' | 'walk_01' | 'walk_02' | 'run' | 'sleep' | 'surprised';
+export type MascotMood = 'assistant' | 'welcome' | 'success' | 'warning' | 'error' | 'not_found' | 'empty_data' | 'loading' | 'forbidden' | 'processing' | 'maintenance' | 'celebration' | 'offline' | 'thinking' | 'sad' | 'finish' | 'walk_01' | 'walk_02' | 'run' | 'sleep' | 'surprised';

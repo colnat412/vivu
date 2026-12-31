@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Box, ButtonBase, Tooltip } from '@mui/material';
 import { useTranslations } from 'next-intl';
@@ -12,6 +13,7 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 export default function AssistantLauncher({ onOpen }: { onOpen: () => void }) {
   const t = useTranslations('assistant');
+  const notes = usePathname() === '/notes';
   const bounds = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number } | null>(null);
   const moved = useRef(false);
@@ -19,7 +21,7 @@ export default function AssistantLauncher({ onOpen }: { onOpen: () => void }) {
   return <Box ref={bounds} sx={theme => ({
     position: 'fixed', pointerEvents: 'none', zIndex: theme.zIndex.appBar,
     top: 'calc(env(safe-area-inset-top, 0px) + 8px)',
-    bottom: 'calc(var(--app-bottom-navigation-space, 0px) + 8px)',
+    bottom: `calc(var(--app-bottom-navigation-space, 0px) + ${notes ? 76 : 8}px)`,
     left: 'max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))',
     right: 'max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))',
     [theme.breakpoints.up(DESKTOP_NAV_BREAKPOINT)]: {
@@ -81,7 +83,7 @@ export default function AssistantLauncher({ onOpen }: { onOpen: () => void }) {
             [theme.breakpoints.up(DESKTOP_NAV_BREAKPOINT)]: { right: 0 },
           }),
         })}>
-        <AppMascot size={48} />
+        <AppMascot size={48} mood="assistant" />
       </ButtonBase>
     </Tooltip>
   </Box>;

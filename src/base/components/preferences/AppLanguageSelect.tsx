@@ -53,7 +53,7 @@ export default function AppLanguageSelect({ value, busy = false, fullLabel = fal
       aria-controls={open ? id : undefined} onClick={dropdownMode ? dropdown.onOpen : event => setAnchor(event.currentTarget)}
       sx={{ minHeight: 44, maxWidth: 164, flexShrink: 0, borderRadius: 'var(--app-radius-control)',
         '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
-        '&.Mui-disabled': { opacity: 0.55 },
+        '&.Mui-disabled': { opacity: 'var(--mui-palette-action-disabledOpacity)' },
       }}>
       <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minHeight: 36, minWidth: 0,
         px: 1.25, border: 1, borderColor: 'divider', borderRadius: 'var(--app-radius-control)', bgcolor: 'background.paper',

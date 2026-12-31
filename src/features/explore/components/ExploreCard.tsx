@@ -39,14 +39,14 @@ export default function ExploreCard({ featured, title, label, src, fallback, ima
           textAlign: "left", color: featured ? "common.white" : "text.primary",
           ...(featured && { overflow: "hidden", minHeight: "clamp(128px, 17dvh, 180px)", justifyContent: "flex-end",
             px: 1.5, pt: 4.5, pb: 1.25, bgcolor: "primary.dark", isolation: "isolate" }), borderRadius: "var(--app-radius-card)",
-          "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+          "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: -2 },
           "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
             "& img": { transition: "transform 220ms ease" },
             "&:hover img": { transform: "scale(1.04)" },
           },
         }}>
         <Box component="span" sx={{
-          position: "relative", width: "100%", aspectRatio: "4 / 3", overflow: "hidden",
+          position: "relative", width: "100%", aspectRatio: "var(--explore-cover-ratio, 4 / 3)", overflow: "hidden",
           borderRadius: "var(--app-radius-card)", bgcolor: "action.hover", color: "primary.main",
           ...(featured && { position: "absolute", inset: 0, aspectRatio: "auto", zIndex: -1,
             "&::after": { content: '""', position: "absolute", inset: 0, background: "linear-gradient(transparent, rgb(0 0 0 / 54%) 48%, rgb(0 0 0 / 80%))" } }),

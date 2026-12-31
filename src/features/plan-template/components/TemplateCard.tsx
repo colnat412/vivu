@@ -5,6 +5,7 @@ import Link from '@/base/components/ui/AppLink';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Box, Typography } from '@mui/material';
+import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import { alpha } from '@mui/material/styles';
 import { AppCard } from '@/base/components/ui';
 import { TemplateSaveButton } from './TemplateSaveControls';
@@ -96,6 +97,14 @@ const TemplateCard = ({
           <Typography sx={{ fontSize: '12px', lineHeight: 1.4, color: 'inherit', overflowWrap: 'anywhere' }}>
             {t('durationNightsLabel', { days: template.durationDays, nights: Math.max(0, template.durationDays - 1) })}
           </Typography>
+          {compact && template.authorName?.trim() && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+              <PersonOutlineRounded sx={{ fontSize: 15 }} />
+              <Typography noWrap title={template.authorName} sx={{ fontSize: 12, color: 'inherit' }}>
+                {template.authorName}
+              </Typography>
+            </Box>
+          )}
         </>}
       </Box>
     </AppCard>

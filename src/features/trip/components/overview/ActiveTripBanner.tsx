@@ -1,31 +1,29 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Box, Stack, Typography } from '@mui/material';
-import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-import LocationOnRoundedIcon from '@mui/icons-material/LocationOnRounded';
+import { Box } from '@mui/material';
 import { useTranslations } from 'next-intl';
 
 import { AppAvatarStack } from '@/base/components/ui';
 import AppLink from '@/base/components/ui/AppLink';
-import { formatDateRange } from '@/base/utils';
 import { useTripContext } from '../../context/TripContext';
 import { useActiveTripMembers } from '../../hooks/useTripMembers';
 import type { Trip } from '../../types';
-import TripWeatherText from './TripWeatherText';
 import TripCover from './TripCover';
 import TripTicketDivider from './TripTicketDivider';
 
 interface ActiveTripBannerProps {
   trip: Trip;
-  compact?: boolean;
+  completed: boolean;
   notice?: ReactNode;
+  footer: ReactNode;
 }
 
 const ActiveTripBanner = ({
   trip,
-  compact = false,
+  completed,
   notice,
+  footer,
 }: ActiveTripBannerProps) => {
   const tMembers = useTranslations('members');
   const tWorkspace = useTranslations('tripWorkspace');
@@ -59,7 +57,7 @@ const ActiveTripBanner = ({
           '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -3 },
         }}
       />
-      <TripCover trip={trip} size={compact ? 'compact' : 'full'} notice={notice} actions={
+      <TripCover trip={trip} completed={completed} notice={notice} actions={
         <Box sx={{ position: 'relative', zIndex: 2 }}>
           <AppAvatarStack
             items={!isStale && !error ? activeMembers : []}
@@ -70,84 +68,7 @@ const ActiveTripBanner = ({
         </Box>
       } />
       <TripTicketDivider />
-      <Box data-overview-trip-info sx={{
-        display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 },
-        px: { xs: 1.5, sm: 2 }, py: 1, minWidth: 0, minHeight: 62,
-        bgcolor: 'background.paper', color: 'text.primary',
-      }}>
-        <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
-          {trip.destination && (
-            <Stack
-              direction="row"
-              useFlexGap
-              sx={{ alignItems: 'center', gap: '6px', minWidth: 0, maxWidth: '100%' }}
-            >
-              <LocationOnRoundedIcon
-                sx={{ fontSize: 16, flexShrink: 0, color: 'primary.main' }}
-              />
-              <Typography
-                noWrap
-                title={trip.destination}
-                sx={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  minWidth: 0,
-                  color: 'inherit',
-                  lineHeight: 1.5,
-                }}
-              >
-                {trip.destination}
-              </Typography>
-            </Stack>
-          )}
-          <Stack
-            direction="row"
-            useFlexGap
-            sx={{ alignItems: 'center', gap: '6px', minWidth: 0 }}
-          >
-            <CalendarTodayOutlinedIcon
-              sx={{ fontSize: 16, flexShrink: 0, color: 'primary.main' }}
-            />
-            <Typography
-              sx={{ fontSize: 13, fontWeight: 500, color: 'inherit', lineHeight: 1.5 }}
-            >
-              {formatDateRange(trip.startDate, trip.endDate, 'DD/MM/YYYY')}
-            </Typography>
-          </Stack>
-        </Stack>
-        <TripWeatherText
-          key={`${trip.id}:${trip.startDate}:${trip.endDate}:${trip.destination}`}
-          trip={trip}
-        />
-      </Box>
-      {!compact && Boolean(trip.description?.trim()) && (
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'stretch', sm: 'center' },
-            gap: 2,
-            p: { xs: 2.5, sm: 3 },
-            bgcolor: 'background.paper',
-            borderTop: 1,
-            borderColor: 'divider',
-          }}
-        >
-          <Typography
-            sx={{
-              flex: 1,
-              minWidth: 0,
-              fontSize: '14px',
-              color: 'text.secondary',
-              lineHeight: 1.7,
-              overflowWrap: 'anywhere',
-              whiteSpace: 'pre-line',
-            }}
-          >
-            {trip.description}
-          </Typography>
-        </Box>
-      )}
+      {footer}
     </Box>
   );
 };

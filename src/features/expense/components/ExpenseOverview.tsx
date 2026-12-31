@@ -306,7 +306,7 @@ const ExpenseOverview = () => {
         </Typography>
       } />
 
-      <AppCard component="section"
+      <AppCard component="section" data-finance-section
         sx={{ width: '100%', minWidth: 0, flexShrink: 0, p: 2 }}
         contentSx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' },
           alignItems: { md: 'center' }, justifyContent: { md: 'center' },
@@ -324,7 +324,8 @@ const ExpenseOverview = () => {
                 : 'text.primary';
               const editable = isBudget && canManage;
               const fullValue = amount == null ? t('metrics.noLimit') : formatCurrency(amount, currency, locale);
-              const amountText = amount == null ? fullValue : formatCurrency(amount, currency, locale, false);
+              const amountText = amount != null ? formatCurrency(amount, currency, locale, false)
+                : isBudget ? t('spendingChart.notSet') : fullValue;
               const MetricIcon = isBudget ? AttachMoneyRoundedIcon : isRemaining ? AccountBalanceWalletRoundedIcon : NorthEastRoundedIcon;
               const content = (
                 <Stack component="span" sx={{ width: '100%', minWidth: 0, gap: { xs: 0.5, md: 1 },
@@ -344,7 +345,7 @@ const ExpenseOverview = () => {
                         fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </SvgIcon>}
                   </Stack>
-                  <AppMetricValue sx={{ color: valueColor,
+                  <AppMetricValue noWrap={isBudget && amount == null} sx={{ color: valueColor,
                     fontSize: 16, fontWeight: 700, lineHeight: '20px' }}>{amountText}</AppMetricValue>
                 </Stack>
               );
@@ -422,7 +423,7 @@ const ExpenseOverview = () => {
         )}
       </AppCard>
 
-      <AppCard component="section" sx={{ width: '100%', minWidth: 0, flexShrink: 0, p: { xs: 1, sm: 2 } }}>
+      <AppCard component="section" data-finance-section sx={{ width: '100%', minWidth: 0, flexShrink: 0, p: { xs: 1, sm: 2 } }}>
         <ExpenseTable
           expenses={expenses}
           pageCurrency={currency}

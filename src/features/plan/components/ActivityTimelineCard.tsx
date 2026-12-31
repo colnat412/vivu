@@ -29,6 +29,8 @@ import {
 import AccessTimeRoundedIcon from '@mui/icons-material/AccessTimeRounded';
 import SkipNextRoundedIcon from '@mui/icons-material/SkipNextRounded';
 import { formatCurrency } from '@/base/utils';
+import type { PlacePhoto } from '@/features/trip/utils/place-photos';
+import useActivityPlacePhoto from '../hooks/useActivityPlacePhoto';
 import useActivityImage from '../hooks/useActivityImage';
 import type { ActivityStatus, PlanActivity } from '../types';
 
@@ -72,7 +74,7 @@ export interface ActivityTimelineCardProps<
   // Số thứ tự hiện ở trục bên trái; bỏ trống thì không vẽ trục.
   order?: number;
   railAction?: ReactNode;
-  // Ảnh của hoạt động; chưa có thì ô ảnh hiện khung trống.
+  placePhoto?: PlacePhoto;
   imageUrl?: string | null;
   dragHandle?: ReactNode;
 }
@@ -95,6 +97,7 @@ const ActivityTimelineCard = <T extends ActivityTimelineData>({
   order,
   railAction,
   imageUrl,
+  placePhoto,
   dragHandle,
 }: ActivityTimelineCardProps<T>) => {
   const locale = useLocale();
@@ -103,6 +106,8 @@ const ActivityTimelineCard = <T extends ActivityTimelineData>({
   const tDialog = useTranslations('plan.dialog');
   const photo = useActivityImage({ id: activity.id, tripId: activity.tripId,
     imageUrl: imageUrl ?? activity.imageUrl }, readOnly, onImageSaved);
+  const placeSrc = useActivityPlacePhoto(photo.src ? undefined : placePhoto);
+  const displaySrc = photo.src || placeSrc;
   const canChangeImage = !readOnly && Boolean(activity.id && activity.tripId);
   const hasActions = !readOnly && Boolean(onToggleStatus || onConvertToExpense || onEdit || onDelete);
   const isCompleted = activity.status === 'COMPLETED';
@@ -202,11 +207,11 @@ const ActivityTimelineCard = <T extends ActivityTimelineData>({
           {note}
         </Typography>
       ) : undefined}
-      mediaUrl={imageUrl ?? activity.imageUrl}
+      mediaUrl={displaySrc}
       media={canChangeImage ? (
         <>
           <AppImageUploader
-            src={photo.src}
+            src={displaySrc}
             file={photo.pendingFile}
             alt={activity.title}
             layout="tile"
@@ -221,7 +226,7 @@ const ActivityTimelineCard = <T extends ActivityTimelineData>({
             severity="error" onClose={photo.clearError} />
         </>
       ) : undefined}
-      showMedia={!compact || Boolean(imageUrl ?? activity.imageUrl) || (!readOnly && Boolean(activity.id && activity.tripId))}
+      showMedia={!compact || Boolean(displaySrc) || canChangeImage}
       leading={
         onChangeTime && !readOnly ? (
           <AppTimePicker

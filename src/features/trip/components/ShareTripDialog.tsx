@@ -126,9 +126,6 @@ const ShareTripDialog = ({
             gap: 1.5,
           }}
         >
-          <AppButton data-dialog-action="cancel" intent="secondary" onClick={handleClose}>
-            {t('cancel')}
-          </AppButton>
           <AppButton
             data-dialog-action="primary"
             intent="primary"

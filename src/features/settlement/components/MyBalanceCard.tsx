@@ -64,7 +64,7 @@ const MyBalanceCard = ({
       : t('myStatusSettledDesc');
 
   return (
-    <AppCard
+    <AppCard data-finance-section
       sx={{
         p: 2,
         borderRadius: 'var(--app-radius-card)',

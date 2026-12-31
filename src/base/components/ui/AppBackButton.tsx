@@ -19,9 +19,13 @@ export default function AppBackButton({ href, onClick, label, disabled = false }
   })}><ChevronLeftRoundedIcon sx={{ fontSize: 20 }} /></Box>;
   const sx = {
     width: 44, height: 44, borderRadius: '50%', p: 0, bgcolor: 'transparent', color: 'text.primary',
-    '&:hover': { bgcolor: 'transparent', '& > .MuiBox-root': { bgcolor: 'action.hover' } },
+    '&:hover, &:active': { bgcolor: 'transparent' },
+    '&:active > span': { opacity: 0.72 },
+    '@media (hover: hover) and (pointer: fine)': {
+      '&:hover': { color: 'primary.main' },
+    },
     '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 3 },
   };
-  return href ? <IconButton data-liquid-skip component={Link} href={href} disabled={disabled} aria-label={label ?? t('back')} sx={sx}>{icon}</IconButton>
-    : <IconButton data-liquid-skip onClick={onClick} disabled={disabled} aria-label={label ?? t('back')} sx={sx}>{icon}</IconButton>;
+  return href ? <IconButton disableRipple data-liquid-skip component={Link} href={href} disabled={disabled} aria-label={label ?? t('back')} sx={sx}>{icon}</IconButton>
+    : <IconButton disableRipple data-liquid-skip onClick={onClick} disabled={disabled} aria-label={label ?? t('back')} sx={sx}>{icon}</IconButton>;
 }

@@ -41,7 +41,6 @@ const RecordSettlementDialog = ({
       mobilePresentation="sheet"
       headerNavigation="close"
       titleAlign="left"
-      showCancelAction
       open={open}
       closeDisabled={isLoading}
       onClose={onClose}
@@ -50,9 +49,6 @@ const RecordSettlementDialog = ({
       paperSx={financeFormPaperSx}
       actions={
         <>
-          <AppButton data-dialog-action="cancel" intent="text" onClick={onClose} disabled={isLoading} sx={{ minHeight: 44 }}>
-            {t('dialog.cancelBtn')}
-          </AppButton>
           <AppButton data-dialog-action="primary" type="submit" form={formId} intent="primary" loading={isLoading} disabled={!isFormValid} sx={{ minHeight: 40 }}>
             {t('dialog.submitBtn')}
           </AppButton>

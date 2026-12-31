@@ -21,6 +21,7 @@ import { DialogDraftContext } from '@/base/hooks/use-dialog-draft';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import AppButton from './AppButton';
 import AppPageLoadingProvider from '@/base/providers/AppPageLoadingProvider';
+import { pageBackground } from '@/base/theme/page-background';
 import { contentColumn } from '@/base/theme/content-layout';
 import AppMascot from './AppMascot';
 import AppDialogSlide from './AppDialogSlide';
@@ -45,6 +46,7 @@ export interface AppDialogProps {
   fullWidth?: boolean;
   closeDisabled?: boolean;
   hideCloseButton?: boolean;
+  showSheetClose?: boolean;
   closeLabel?: string;
   mobileFullScreen?: boolean;
   mobilePresentation?: 'sheet' | 'dialog' | 'screen';
@@ -78,6 +80,7 @@ const AppDialog = ({
   fullWidth = true,
   closeDisabled = false,
   hideCloseButton = false,
+  showSheetClose = false,
   closeLabel,
   mobileFullScreen = false,
   mobilePresentation = 'sheet',
@@ -181,6 +184,7 @@ const AppDialog = ({
           },
           paper: {
             ref: paperRef,
+            ...(protectChanges ? { 'data-form-dialog': '' } : {}),
             ...(isSheet ? { 'data-app-sheet': '' } : {}),
             ...(surface === 'glass' ? { 'data-liquid-skip': true } : {}),
             ...(surface === 'liquid' || (isSheet && surface !== 'glass') ? { 'data-liquid-dialog': '' } : {}),
@@ -284,7 +288,15 @@ const AppDialog = ({
               '& .MuiInputBase-root': glassSurface(theme, 'navigation', { opacity: 76, blur: 10 }),
               // MUI's fieldset owns the outline and the floating-label notch.
               '& .MuiOutlinedInput-root': { border: 0, boxShadow: 'none' },
-            }] : []), ...(Array.isArray(paperSx) ? paperSx : paperSx ? [paperSx] : [])],
+            }] : []), ...(Array.isArray(paperSx) ? paperSx : paperSx ? [paperSx] : []), {
+              '&&:is([data-app-sheet], [data-form-dialog], :has(form))': {
+                ...pageBackground(theme, finance ? 'quiet' : 'ambient'),
+                backdropFilter: 'none', WebkitBackdropFilter: 'none',
+                '& > :is(.MuiDialogTitle-root, .MuiDialogContent-root, .MuiDialogActions-root)': {
+                  backgroundColor: 'transparent', backgroundImage: 'none',
+                },
+              },
+            }],
           },
         }}
       >
@@ -347,15 +359,16 @@ const AppDialog = ({
                 </Box>
               </Stack>
               {headerActions}
-              {!hideCloseButton && !isSheet && (
+              {!hideCloseButton && (!isSheet || showSheetClose) && (
                 <IconButton
+                  data-liquid-skip
                   onClick={requestClose}
                   disabled={closeDisabled}
                   size="small"
                   aria-label={closeLabel ?? t('close')}
                   sx={{ width: 'var(--app-dialog-control-size)', height: 'var(--app-dialog-control-size)', flexShrink: 0 }}
                 >
-                  <CloseRoundedIcon fontSize="small" />
+                  <CloseRoundedIcon sx={{ fontSize: 18 }} />
                 </IconButton>
               )}
             </>

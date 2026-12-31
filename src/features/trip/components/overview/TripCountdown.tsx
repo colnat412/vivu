@@ -23,14 +23,21 @@ export function useTripCountdownLabel(trip: Trip, now: Date | null) {
 }
 
 const TripCountdown = ({ trip, now }: TripCountdownProps) => {
-  const label = useTripCountdownLabel(trip, now);
+  const t = useTranslations('overview.header');
+  const fullLabel = useTripCountdownLabel(trip, now);
+  const timing = now && getTripTiming(trip, now);
+  const label = timing?.phase === 'completed' ? t('completed')
+    : timing?.phase === 'upcoming' || (timing?.phase === 'active' && timing.count > 1) ? t('daysLeft', { count: timing.count })
+    : fullLabel;
   if (!label) return null;
   return (
     <Typography
+      component="span" title={fullLabel}
       sx={{
-        fontSize: '14px',
+        display: 'inline-block', px: 1.25, py: 0.625, borderRadius: 'var(--app-radius-pill)',
+        bgcolor: 'common.white', fontSize: 12, lineHeight: 1.4,
         fontWeight: 700,
-        color: 'inherit',
+        color: timing?.phase === 'completed' ? '#39465e' : '#1246b5',
         overflowWrap: 'anywhere',
       }}
     >

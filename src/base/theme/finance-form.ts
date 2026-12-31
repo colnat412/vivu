@@ -45,7 +45,7 @@ export const financeFormSx: SxProps<Theme> = (theme) => {
 
 export const financeFormPaperSx: SxProps<Theme> = (theme) => {
   const palette = theme.vars?.palette ?? theme.palette;
-  const canvas = palette.background.paper;
+  const canvas = palette.background.default;
   return {
     '--app-finance-background': canvas,
     backgroundColor: canvas, backgroundImage: 'none',
@@ -61,7 +61,7 @@ export const financeFormPaperSx: SxProps<Theme> = (theme) => {
       '& .MuiIconButton-root': { width: 44, height: 44, p: 1.25, alignSelf: 'center' },
     },
     '& .MuiDialogContent-root': { backgroundColor: canvas, px: 2, pb: 2, '&.MuiDialogContent-root': { pt: 0.5 } },
-    '& .MuiDialogActions-root': { backgroundColor: palette.background.paper, flexDirection: 'column', gap: 0.25, pt: 0, pb: 1, '& > .MuiButton-root': { width: '100%', flex: '0 0 auto', ml: 0 }, '& [data-dialog-action=primary]': { order: -1 } },
+    '& .MuiDialogActions-root': { backgroundColor: canvas, flexDirection: 'column', gap: 0.25, pt: 0, pb: 1, '& > .MuiButton-root': { width: '100%', flex: '0 0 auto', ml: 0 }, '& [data-dialog-action=primary]': { order: -1 } },
     '@media (forced-colors: active)': {
       '--app-finance-background': 'Canvas', backgroundColor: 'Canvas',
       '& .MuiDialogTitle-root, & .MuiDialogContent-root, & .MuiDialogActions-root': { backgroundColor: 'Canvas' },

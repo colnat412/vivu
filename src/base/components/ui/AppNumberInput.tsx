@@ -2,11 +2,13 @@
 
 import React, { useState, useRef } from 'react';
 import {
+  ButtonBase, Paper, Popper,
   TextField,
   TextFieldProps,
   InputAdornment,
   Typography,
 } from '@mui/material';
+import { suggestedAmounts } from '@/base/utils/suggested-amounts';
 import { formatNumberInput, parseNumberInput } from '@/base/utils/currency';
 import type { Theme } from '@mui/material/styles';
 
@@ -93,27 +95,46 @@ const AppNumberInput = ({
       }
     });
 
-    onValueChange?.(numericValue, rawString);
+    emitValue(e, input, numericValue, rawString);
+  };
 
+  const emitValue = (event: React.SyntheticEvent, input: HTMLInputElement, amount: number | undefined, raw: string) => {
+    onValueChange?.(amount, raw);
     if (onChange) {
-      const syntheticEvent = {
-        ...e,
-        target: {
-          ...input,
-          value: rawString,
-          name: input.name,
-        },
-        currentTarget: {
-          ...input,
-          value: rawString,
-          name: input.name,
-        },
-      } as React.ChangeEvent<HTMLInputElement>;
-      onChange(syntheticEvent);
+      const target = { ...input, value: raw, name: input.name };
+      onChange({ ...event, target, currentTarget: target } as React.ChangeEvent<HTMLInputElement>);
     }
   };
 
+  const currency = currencySuffix?.toUpperCase();
+  const [anchor, setAnchor] = useState<HTMLInputElement | null>(null);
+  const [highlight, setHighlight] = useState(-1);
+  const entered = parseNumberInput(displayValue).numericValue;
+  const amounts = suggestedAmounts(currency, entered);
+  const suggest = !!anchor && amounts.length > 0 && !restProps.disabled;
+  const chooseAmount = (event: React.SyntheticEvent, amount: number) => {
+    if (!anchor) return;
+    setDisplayValue(formatNumberInput(amount, allowDecimals));
+    emitValue(event, anchor, amount, String(amount));
+    setAnchor(null);
+    setHighlight(-1);
+    anchor.blur();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (suggest && ['ArrowDown', 'ArrowUp', 'Escape'].includes(e.key)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') setAnchor(null);
+      else setHighlight(i => e.key === 'ArrowDown' ? (i + 1) % amounts.length : (i <= 0 ? amounts.length : i) - 1);
+      return;
+    }
+    if (suggest && e.key === 'Enter' && amounts[highlight] != null) {
+      e.preventDefault();
+      chooseAmount(e, amounts[highlight]);
+      return;
+    }
+    setHighlight(-1);
     if (e.key === 'Backspace') {
       const input = e.currentTarget;
       const start = input.selectionStart;
@@ -128,16 +149,7 @@ const AppNumberInput = ({
           const { numericValue, rawString } = parseNumberInput(formatted);
 
           setDisplayValue(formatted);
-          onValueChange?.(numericValue, rawString);
-
-          if (onChange) {
-            const syntheticEvent = {
-              ...e,
-              target: { ...input, value: rawString, name: input.name },
-              currentTarget: { ...input, value: rawString, name: input.name },
-            } as unknown as React.ChangeEvent<HTMLInputElement>;
-            onChange(syntheticEvent);
-          }
+          emitValue(e, input, numericValue, rawString);
 
           requestAnimationFrame(() => {
             if (internalInputRef.current) {
@@ -178,8 +190,17 @@ const AppNumberInput = ({
         };
 
   return (
+    <>
     <TextField
       {...restProps}
+      onFocus={event => {
+        if (currency && event.target instanceof HTMLInputElement && !event.target.readOnly) {
+          setAnchor(event.target);
+          setHighlight(-1);
+        }
+        restProps.onFocus?.(event);
+      }}
+      onBlur={event => { setAnchor(null); restProps.onBlur?.(event); }}
       placeholder={restProps.placeholder ?? (emphasis !== 'default' ? '0' : undefined)}
       fullWidth={fullWidth}
       size={size}
@@ -262,6 +283,23 @@ const AppNumberInput = ({
         input: resolvedInputSlotProps,
       }}
     />
+    {suggest && <Popper open anchorEl={anchor} placement="bottom"
+      modifiers={[{ name: 'offset', options: { offset: [0, 8] } }, { name: 'preventOverflow', options: { padding: 10 } }]}
+      sx={{ zIndex: theme => theme.zIndex.modal + 2 }}>
+      <Paper elevation={4} sx={{ display: 'flex', gap: 0.5, p: 0.5, maxWidth: 'calc(100vw - 24px)',
+        borderRadius: 'var(--app-radius-control)', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {amounts.map((amount, index) => (
+          <ButtonBase key={amount} type="button" tabIndex={-1} aria-label={formatNumberInput(amount)}
+            onMouseDown={event => event.preventDefault()} onClick={event => chooseAmount(event, amount)}
+            sx={{ minHeight: 38, px: 1, borderRadius: 'var(--app-radius-control)', color: 'primary.main',
+              bgcolor: highlight === index ? 'action.selected' : 'action.hover', fontSize: 13, fontWeight: 600,
+              '&:hover': { bgcolor: 'action.selected' } }}>
+            {formatNumberInput(amount)}
+          </ButtonBase>
+        ))}
+      </Paper>
+    </Popper>}
+    </>
   );
 };
 

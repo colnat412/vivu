@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AppButton, AppDialog } from '@/base/components/ui';
+import { Box } from '@mui/material';
+import { AppDialog } from '@/base/components/ui';
 import { financeFormPaperSx } from '@/base/theme/finance-form';
 import SetBudgetForm from './SetBudgetForm';
 import type { SetBudgetPayload, TripBudgetSummary } from '../types';
@@ -26,6 +27,7 @@ const SetBudgetDialog = ({
 }: SetBudgetDialogProps) => {
   const t = useTranslations('expense');
   const formId = useId();
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
 
   return (
     <AppDialog
@@ -33,27 +35,18 @@ const SetBudgetDialog = ({
       mobilePresentation="sheet"
       headerNavigation="close"
       titleAlign="left"
-      showCancelAction
       open={open}
       onClose={onClose}
       closeDisabled={isLoading}
       title={t('dialog.setBudgetTitle')}
       paperSx={financeFormPaperSx}
       maxWidth="sm"
-      actions={
-        <>
-          <AppButton data-dialog-action="cancel" intent="text" onClick={onClose} disabled={isLoading} sx={{ minHeight: 44 }}>
-            {t('form.cancel')}
-          </AppButton>
-          <AppButton data-dialog-action="primary" type="submit" form={formId} intent="primary" loading={isLoading} sx={{ minHeight: 40 }}>
-            {t('dialog.saveBudget')}
-          </AppButton>
-        </>
-      }
+      actions={<Box ref={setFooter} sx={{ width: '100%' }} />}
       mobileCloseLabel={t('form.cancel')}
     >
       <SetBudgetForm
         key={open ? 'open' : 'closed'}
+        footer={footer}
         summary={summary}
         tripCurrency={tripCurrency}
         isLoading={isLoading}

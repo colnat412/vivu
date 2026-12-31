@@ -193,27 +193,16 @@ const CreateTripDialog = ({
         icon={<FlightTakeoffRoundedIcon />}
         maxWidth="sm"
         actions={
-          <>
-            <AppButton
-              data-dialog-action={step === 0 ? 'cancel' : undefined}
-              intent="text"
-              size="medium"
-              onClick={previousStep ?? handleClose}
-              disabled={createMutation.isPending}
-            >
-              {step === 0 ? t('cancelButton') : j('back')}
-            </AppButton>
-            <AppButton
-              data-dialog-action="primary"
-              type="submit"
-              form="create-trip-form"
-              intent="primary"
-              size="medium"
-              loading={createMutation.isPending}
-            >
-              {step < 2 ? j('next') : t('createButton')}
-            </AppButton>
-          </>
+          <AppButton
+            data-dialog-action="primary"
+            type="submit"
+            form="create-trip-form"
+            intent="primary"
+            size="medium"
+            loading={createMutation.isPending}
+          >
+            {step < 2 ? j('next') : t('createButton')}
+          </AppButton>
         }
       >
         <Box

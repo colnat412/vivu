@@ -299,11 +299,8 @@ const TripPlaceSuggestions = ({
         maxWidth="sm"
         actions={
           <>
-            <AppButton intent="secondary" onClick={close}>
-              {t('cancel')}
-            </AppButton>
             <AppButton
-              disabled={!chosenDay || !planReady}
+              fullWidth disabled={!chosenDay || !planReady}
               onClick={() => setEditing(true)}
             >
               {t('continue')}

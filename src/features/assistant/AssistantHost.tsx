@@ -11,7 +11,7 @@ import SendRounded from '@mui/icons-material/SendRounded';
 import AddRounded from '@mui/icons-material/AddRounded';
 import { AppButton, AppCard, AppDialog, AppTextArea } from '@/base/components/ui';
 import AppTripSwitcher from '@/base/components/layout/AppTripSwitcher';
-import { formatDateRange } from '@/base/utils';
+import { useTripSummary } from '@/base/components/layout/useTripSummary';
 import type { Trip } from '@/features/trip/types';
 import AppMascot from '@/base/components/ui/AppMascot';
 import { waitForMobileOverlayHistory } from '@/base/hooks/use-mobile-overlay-back';
@@ -40,6 +40,7 @@ function Assistant({ userId }: { userId: string }) {
   const [selected, setSelected] = useState<Trip | null>(null);
   const trip = selectedTripError || error ? null : selected ?? activeTrip;
   const [open, setOpen] = useState(false);
+  const summary = useTripSummary(open ? trip : null);
   const [draft, setDraft] = useState('');
   const [turns, setTurns] = useState<Turn[]>([]);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -203,23 +204,24 @@ function Assistant({ userId }: { userId: string }) {
           </AppButton>
         </Stack>
       </Stack>}>
-      {trip && <AppTripSwitcher
-        description={formatDateRange(trip.startDate, trip.endDate)}
-        selection={{ trip, onSelect: nextTrip => {
-          if (String(nextTrip.id) !== String(trip.id)) setTurns([]);
-          setSelected(nextTrip);
-        } }}
-      />}
+      {trip && <Box data-trip-heading sx={{ flexShrink: 0 }}>
+        <AppTripSwitcher compact description={summary}
+          selection={{ trip, onSelect: nextTrip => {
+            if (String(nextTrip.id) !== String(trip.id)) setTurns([]);
+            setSelected(nextTrip);
+          } }}
+        />
+      </Box>}
       <Stack role="log" aria-label={t('title')} useFlexGap sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowAnchor: 'none', gap: 2, p: 1, overflowWrap: 'anywhere' }}>
         {!turns.length && <Stack useFlexGap sx={{ alignItems: 'center', gap: 1.5, py: 2 }}>
-          <AppMascot size={80} /><Typography variant="h6">{t('welcome')}</Typography>
+          <AppMascot size={80} mood="assistant" /><Typography variant="h6">{t('welcome')}</Typography>
           <Typography align="center" color="text.secondary">{t('intro')}</Typography>{suggestions(trip ? shortcuts : ['guide', 'explore', 'help'])}
         </Stack>}
         {turns.map(turn => <Stack key={turn.id} ref={turn === latest ? attachLatest : null} useFlexGap sx={{ gap: 1, flexShrink: 0 }}>
           <Box sx={{ alignSelf: 'flex-end', maxWidth: '88%', bgcolor: 'primary.main', color: 'primary.contrastText',
             borderRadius: 'var(--app-radius-card)', px: 1.75, py: 1, whiteSpace: 'pre-wrap' }}>{turn.display ?? turn.question}</Box>
           <Stack direction="row" useFlexGap sx={{ alignItems: 'flex-start', gap: 0.5 }}>
-            <AppMascot size={36} mood={turn.intent === 'unknown' ? 'not_found' : turn.answer ? 'success' : 'welcome'} />
+            <AppMascot size={36} mood="assistant" />
             <AppCard variant="outlined" sx={{ minWidth: 0, flex: 1, p: { xs: 1.5, sm: 2 } }}>
               {open && <Stack useFlexGap sx={{ gap: 1 }}>{reply(turn)}</Stack>}
             </AppCard>

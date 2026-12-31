@@ -4,10 +4,14 @@ import { Box, Stack, Typography } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import { AppButton, AppCategoryChip, AppDialog, AppStatusChip } from '@/base/components/ui';
 import { formatCurrency } from '@/base/utils';
+import type { PlacePhoto } from '@/features/trip/utils/place-photos';
+import useActivityPlacePhoto from '../hooks/useActivityPlacePhoto';
+import { PhotoCredits } from '@/features/trip/components/PlaceThumbnail';
 import type { PlanActivity } from '../types';
 
 interface ActivityDetailDialogProps {
   activity: PlanActivity | null;
+  placePhoto?: PlacePhoto;
   currency: string;
   onClose: () => void;
   onEdit?: (activity: PlanActivity) => void;
@@ -18,9 +22,11 @@ const pairedFieldsSx = {
   gap: 2, minWidth: 0, alignItems: 'start',
 } as const;
 
-const ActivityDetailDialog = ({ activity, currency, onClose, onEdit }: ActivityDetailDialogProps) => {
+const ActivityDetailDialog = ({ activity, placePhoto, currency, onClose, onEdit }: ActivityDetailDialogProps) => {
   const t = useTranslations('plan');
+  const placeSrc = useActivityPlacePhoto(activity?.imageUrl ? undefined : placePhoto);
   if (!activity) return null;
+  const displaySrc = activity.imageUrl || placeSrc;
   const time = [activity.startTime, activity.endTime].filter(Boolean).map(value => value!.slice(0, 5)).join(' – ');
   const field = (label: string, value: string, singleLine = false) => (
     <Stack spacing={0.5} sx={{ minWidth: 0 }}>
@@ -39,9 +45,12 @@ const ActivityDetailDialog = ({ activity, currency, onClose, onEdit }: ActivityD
       <Stack spacing={2}>
         <Stack spacing={1} sx={{ minWidth: 0 }}>
           <Typography component="h3" sx={{ fontSize: 16, fontWeight: 600, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{activity.title}</Typography>
-          <AppCategoryChip category={activity.category} />
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <AppCategoryChip category={activity.category} />
+            {placeSrc && placePhoto && <PhotoCredits photos={[placePhoto]} />}
+          </Stack>
         </Stack>
-        {activity.imageUrl && <Box component="img" src={activity.imageUrl} alt={activity.title}
+        {displaySrc && <Box component="img" src={displaySrc} alt={activity.title}
           sx={{ width: '100%', maxHeight: 320, objectFit: 'contain', borderRadius: 'var(--app-radius-small)' }} />}
         {(time || activity.location) && <Box sx={pairedFieldsSx}>
           {time && <Box sx={{ minWidth: 0, ...(!activity.location && { gridColumn: '1 / -1' }) }}>{field(t('dialog.timeRangeLabel'), time, true)}</Box>}

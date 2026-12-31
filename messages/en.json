@@ -361,6 +361,15 @@
     }
   },
   "overview": {
+    "header": {
+      "completed": "Ended",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "spent": "Spending",
+      "places": "Places",
+      "photos": "Photos",
+      "outstanding": "{amount} outstanding",
+      "between": "Between {count} people"
+    },
     "budget": "Budget",
     "itineraryError": "Could not load the itinerary.",
     "budgetError": "Could not load the budget.",
@@ -373,8 +382,8 @@
     "budgetDisplay": {
       "budget": "Total budget",
       "spent": "Spent so far",
-      "recap": "Trip recap",
-      "recapDescription": "Review your trip spending",
+      "recap": "Spending summary",
+      "recapDescription": "View expenses and a breakdown by category",
       "totalSpent": "Total actual spending",
       "noBudget": "Budget not set"
     },
@@ -889,7 +898,7 @@
       "categoryLimitsTitle": "Category limits (optional)",
       "saveBudget": "Save Budget",
       "allocationStatus": "Allocated",
-      "warningOverAllocated": "Category limits exceed Total Budget by {amount}!",
+      "warningOverAllocated": "Over by {amount}",
       "syncTotalBudget": "Sync Total Budget",
       "remainingUnallocated": "{amount} unallocated (contingency fund)",
       "exactAllocated": "100% budget fully allocated",
@@ -1522,6 +1531,7 @@
     "generatingTitle": "AI is designing and optimizing your schedule...",
     "generatingSubtitle": "Allocating spots, estimating costs, and organizing chronologically.",
     "createTripFirst": "Create a new trip first",
+    "tripSummary": "{days, plural, one {# day} other {# days}} · {people, plural, one {# person} other {# people}}",
     "generateCta": "Create itinerary",
     "generatingCta": "Generating itinerary...",
     "successAlert": "AI itinerary successfully created and saved to your trip!",

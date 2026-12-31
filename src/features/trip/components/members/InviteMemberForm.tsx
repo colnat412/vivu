@@ -19,14 +19,12 @@ import type {
 
 interface InviteMemberFormProps {
   onSubmit: (payload: InviteMemberPayload) => void;
-  onCancel: () => void;
   isSubmitting: boolean;
   canAssignVice?: boolean;
 }
 
 const InviteMemberForm = ({
   onSubmit,
-  onCancel,
   isSubmitting,
   canAssignVice = false,
 }: InviteMemberFormProps) => {
@@ -130,15 +128,6 @@ const InviteMemberForm = ({
           useFlexGap
           sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1.5 }}
         >
-          <AppButton
-            data-dialog-action="cancel"
-            intent="secondary"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            sx={{ fontSize: '13px', px: 2 }}
-          >
-            {t('cancel')}
-          </AppButton>
           <AppButton
             data-dialog-action="primary"
             type="submit"

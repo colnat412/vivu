@@ -84,14 +84,6 @@ const EditMemberRoleDialog = ({
       actions={
         <>
           <AppButton
-            data-dialog-action="cancel"
-            intent="secondary"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            {t('cancel')}
-          </AppButton>
-          <AppButton
             data-dialog-action="primary"
             intent="primary"
             onClick={handleSave}

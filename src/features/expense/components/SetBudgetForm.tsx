@@ -3,10 +3,11 @@
 import { financeFormSx } from '@/base/theme/finance-form';
 import useDialogDraft from '@/base/hooks/use-dialog-draft';
 
+import { createPortal } from 'react-dom';
 import React, { useMemo, useState } from 'react';
 import { Box, Stack, Typography, Divider } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
-import { AppButton, AppCard, AppLinearProgress, AppMetricValue, AppNumberInput } from '@/base/components/ui';
+import { AppButton, AppLinearProgress, AppNumberInput } from '@/base/components/ui';
 import { TRIP_CATEGORIES } from '@/base/constants';
 import { formatCurrency } from '@/base/utils';
 import type {
@@ -25,6 +26,7 @@ export interface SetBudgetFormProps {
   isLoading?: boolean;
   onSubmit: (payload: SetBudgetPayload) => void;
   formId: string;
+  footer: HTMLDivElement | null;
 }
 
 const SetBudgetForm = ({
@@ -33,6 +35,7 @@ const SetBudgetForm = ({
   isLoading = false,
   onSubmit,
   formId,
+  footer,
 }: SetBudgetFormProps) => {
   const tDialog = useTranslations('expense.dialog');
   const locale = useLocale();
@@ -110,20 +113,24 @@ const SetBudgetForm = ({
   const diffAmount = Math.abs(remainingToAllocate);
   const allocatedRatio = numericTotalBudget > 0 ? allocatedTotal / numericTotalBudget : 0;
   const allocatedPercent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(allocatedRatio);
-  const allocationTone = isOverAllocated ? 'error' : remainingToAllocate === 0 ? 'success' : 'primary';
+  const allocationTone = isOverAllocated ? 'error' : remainingToAllocate > 0 ? 'warning' : numericTotalBudget ? 'success' : 'inherit';
   const allocationMessage = isOverAllocated
     ? tDialog('warningOverAllocated', { amount: formatCurrency(diffAmount, tripCurrency, locale) })
     : remainingToAllocate > 0
       ? tDialog('remainingUnallocated', { amount: formatCurrency(remainingToAllocate, tripCurrency, locale) })
       : tDialog('exactAllocated');
 
+  const overLabel = isOverAllocated && diffAmount >= 1_000_000
+    ? tDialog('warningOverAllocated', {
+        amount: new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 1 })
+          .format(diffAmount) + ' ' + tripCurrency,
+      })
+    : allocationMessage;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isLoading) return;
-    if (isOverAllocated) {
-      setError(allocationMessage);
-      return;
-    }
+    if (isOverAllocated) return;
     if (
       totalBudget.trim() === '' ||
       isNaN(Number(totalBudget)) ||
@@ -175,42 +182,9 @@ const SetBudgetForm = ({
             if (error) setError(undefined);
           }}
           error={Boolean(error) || isOverAllocated}
-          helperText={isOverAllocated ? undefined : error}
+          helperText={error}
           disabled={isLoading}
         />
-
-        {(numericTotalBudget > 0 || allocatedTotal > 0) && (
-          <AppCard variant="outlined" sx={{ p: 1.25 }} contentSx={{ display: 'grid', gap: 0.75 }}>
-            <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-              flexWrap: 'wrap', gap: 0.5, minWidth: 0 }}>
-              <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{tDialog('allocationStatus')}</Typography>
-              {numericTotalBudget > 0 && (
-                <AppMetricValue tone={allocationTone} sx={{ fontSize: 12 }}>{allocatedPercent}</AppMetricValue>
-              )}
-            </Box>
-            <AppMetricValue tone={allocationTone} sx={{ fontSize: 16 }}>
-              {formatCurrency(allocatedTotal, tripCurrency, locale)}
-            </AppMetricValue>
-            {numericTotalBudget > 0 && (
-              <AppLinearProgress value={allocatedRatio * 100} height={4}
-                barColor={`${allocationTone}.main`} aria-label={tDialog('allocationStatus')}
-                aria-valuetext={allocatedPercent} />
-            )}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.5 }}>
-              <Typography role="status" sx={{ fontSize: 12, overflowWrap: 'anywhere',
-                color: allocationTone === 'primary' ? 'text.secondary' : `${allocationTone}.main` }}>
-                {allocationMessage}
-              </Typography>
-              {isOverAllocated && (
-                <AppButton size="small" disabled={isLoading} intent="secondary" wrapLabel
-                  onClick={() => { setTotalBudget(String(allocatedTotal)); setError(undefined); }}
-                  sx={{ fontSize: 11, minHeight: 44, px: 1 }}>
-                  {tDialog('syncTotalBudget')}
-                </AppButton>
-              )}
-            </Box>
-          </AppCard>
-        )}
       </Stack>
 
       <Divider />
@@ -253,6 +227,27 @@ const SetBudgetForm = ({
         ))}
       </Box>
 
+      {footer && createPortal(
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, pt: 1.25, pb: 0.5, borderTop: 1, borderColor: 'divider' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography component="div" variant="caption" noWrap title={isOverAllocated ? allocationMessage : undefined} sx={{ color: isOverAllocated ? 'error.main' : 'text.secondary',
+                fontWeight: isOverAllocated ? 700 : 400 }} role="status"
+              aria-label={numericTotalBudget || allocatedTotal ? allocationMessage : undefined}>
+              {isOverAllocated ? overLabel : tDialog('allocationStatus')}
+              {!isOverAllocated && numericTotalBudget > 0 && <Box component="span" sx={{ color: `${allocationTone}.dark`, fontWeight: 700 }}> · {allocatedPercent}</Box>}
+            </Typography>
+            <Typography sx={{ fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>
+              {formatCurrency(allocatedTotal, tripCurrency, locale)}
+            </Typography>
+            <AppLinearProgress value={allocatedRatio * 100} height={4} sx={{ mt: 0.5 }}
+              barColor={allocationTone === 'inherit' ? 'action.disabled' : `${allocationTone}.main`}
+              aria-label={tDialog('allocationStatus')} aria-valuetext={allocatedPercent} />
+          </Box>
+          <AppButton type="submit" form={formId} intent="primary" loading={isLoading} disabled={isOverAllocated}
+            sx={{ width: '48%', minHeight: 46, px: 1 }} wrapLabel>
+            {tDialog('saveBudget')}
+          </AppButton>
+        </Stack>, footer)}
     </Box>
   );
 };

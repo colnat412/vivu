@@ -83,9 +83,15 @@ export default function TripNoteForm({ initialContent = '', initialImageUrl, bus
             '& textarea.MuiInputBase-input': { p: 0, lineHeight: 1.4, fontSize: { xs: 16, sm: 14 } },
           }}
           helperText={content.length > 1800 ? t('characterCount', { count: content.length }) : undefined} />
-        <Tooltip title={t(editing ? 'save' : 'post')}><span><IconButton type="submit" aria-label={t(editing ? 'save' : 'post')} disabled={disabled || !canSend}
-          sx={{ width: 44, height: 44, color: 'primary.main' }}>
-          {editing ? <CheckRoundedIcon sx={{ fontSize: 20 }} /> : <SendRoundedIcon sx={{ fontSize: 20 }} />}
+        <Tooltip title={t(editing ? 'save' : 'post')}><span><IconButton data-liquid-skip={editing ? undefined : true} type="submit" aria-label={t(editing ? 'save' : 'post')} disabled={disabled || !canSend}
+          sx={{ width: 44, height: 44, color: 'primary.main', p: 0 }}>
+          {editing ? <CheckRoundedIcon sx={{ fontSize: 20 }} /> : (
+            <Box component="span" data-note-send sx={{ width: 34, height: 34, borderRadius: '50%',
+              display: 'grid', placeItems: 'center', bgcolor: disabled || !canSend ? 'action.disabledBackground' : 'primary.main',
+              color: disabled || !canSend ? 'action.disabled' : 'primary.contrastText' }}>
+              <SendRoundedIcon sx={{ fontSize: 17, ml: '2px' }} />
+            </Box>
+          )}
         </IconButton></span></Tooltip>
       </Stack>
     </Stack>

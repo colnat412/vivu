@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useId, useRef, useState } from 'react';
-import { Box, Stack } from '@mui/material';
+import { Box, Portal, Stack } from '@mui/material';
 import { useLocale, useTranslations } from 'next-intl';
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
+import type { PlacePhoto } from '@/features/trip/utils/place-photos';
 import type { ActivityStatus, PlanActivity, RouteSegment } from '../types';
 import ActivityTimelineCard from './ActivityTimelineCard';
 import ActivityDistanceConnector from './ActivityDistanceConnector';
@@ -16,10 +17,24 @@ import SortableActivity from './SortableActivity';
 import { applyActivityOrder, moveActivity } from '../utils/activity-order';
 import useTimelineMapHighlight from '../hooks/useTimelineMapHighlight';
 
+const timelineLayout = {
+  '--app-timeline-rail-width': { xs: '16px', sm: '28px' },
+  '--app-timeline-gap': { xs: '10px', sm: '8px' },
+};
+
+const verticalDrag: Modifier = ({ transform }) => ({ ...transform, x: 0 });
+const timelineScroll = {
+  canScroll: (element: Element) => element.hasAttribute('data-plan-timeline-scroll'),
+  threshold: { x: 0, y: 0.12 },
+  acceleration: 5,
+  interval: 16,
+};
+
 interface DayTimelineListTimeParams { startTime: string; endTime: string }
 
 export interface DayTimelineListProps {
   activities: PlanActivity[];
+  placePhotos?: ReadonlyMap<string, PlacePhoto>;
   currency: string;
   onImageSaved?: () => void;
   destinationContext?: string;
@@ -42,6 +57,7 @@ export interface DayTimelineListProps {
 
 const DayTimelineList = ({
   activities,
+  placePhotos,
   currency,
   onImageSaved,
   destinationContext,
@@ -113,6 +129,8 @@ const DayTimelineList = ({
       id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
+      modifiers={[verticalDrag]}
+      autoScroll={timelineScroll}
       onDragStart={({ active }) => setActiveId(String(active.id))}
       onDragCancel={() => setActiveId(null)}
       onDragEnd={event => void saveMove(event)}
@@ -139,14 +157,7 @@ const DayTimelineList = ({
       }}
     >
       <SortableContext items={displayed.map(activity => activity.id)} strategy={verticalListSortingStrategy}>
-      <Stack
-        spacing={0}
-        sx={{
-          // Keep the 28px marker; its center moves 6px left on mobile.
-          '--app-timeline-rail-width': { xs: '16px', sm: '28px' },
-          '--app-timeline-gap': { xs: '10px', sm: '8px' },
-        }}
-      >
+      <Stack spacing={0} sx={timelineLayout}>
         {displayed.map((activity, idx) => {
           const nextActivity = displayed[idx + 1];
           const hasLocationCurrent = Boolean(
@@ -168,6 +179,7 @@ const DayTimelineList = ({
               <ActivityTimelineCard
                 dragHandle={handle}
                 activity={activity}
+                placePhoto={placePhotos?.get(activity.id)}
                 onImageSaved={onImageSaved}
                 hasNext={idx < displayed.length - 1}
                 spacingAfter={showConnector ? 0 : 1.5}
@@ -203,9 +215,18 @@ const DayTimelineList = ({
       </Stack>
       </SortableContext>
     </Box>
-    <DragOverlay dropAnimation={null}>
-      {dragged && <div aria-hidden="true"><ActivityTimelineCard activity={dragged} currency={currency} readOnly compact /></div>}
-    </DragOverlay>
+    {/* The sheet's backdrop filter creates a containing block for fixed elements.
+        Keep the preview in the same viewport coordinates as the pointer. */}
+    <Portal>
+      <DragOverlay dropAnimation={null} zIndex={1250} style={{ pointerEvents: 'none' }}>
+        {dragged && (
+          <Box aria-hidden="true" inert sx={timelineLayout}>
+            <ActivityTimelineCard activity={dragged} placePhoto={placePhotos?.get(dragged.id)}
+              currency={currency} order={displayed.indexOf(dragged) + 1} readOnly />
+          </Box>
+        )}
+      </DragOverlay>
+    </Portal>
     </DndContext>
   );
 };

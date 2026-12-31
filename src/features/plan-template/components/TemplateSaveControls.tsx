@@ -143,7 +143,7 @@ export function TemplateSaveButton({
     },
     '&.Mui-disabled .template-save-icon': {
       color: saved ? (theme.vars?.palette ?? theme.palette).error.main : onImage ? 'common.white' : (theme.vars?.palette ?? theme.palette).text.secondary,
-      opacity: 0.5,
+      opacity: 'var(--mui-palette-action-disabledOpacity)',
       backgroundColor: 'transparent',
     },
   });
@@ -156,7 +156,7 @@ export function TemplateSaveButton({
     borderColor: saved ? 'error.main' : 'divider',
     '& .MuiButton-startIcon > :nth-of-type(1)': { fontSize: 20 },
     '& .MuiSvgIcon-root': { color: saved ? (theme.vars?.palette ?? theme.palette).error.main : (theme.vars?.palette ?? theme.palette).text.secondary },
-    '&.Mui-disabled .MuiSvgIcon-root': { opacity: 0.5 },
+    '&.Mui-disabled .MuiSvgIcon-root': { opacity: 'var(--mui-palette-action-disabledOpacity)' },
     '&.Mui-disabled': { color: 'text.disabled', backgroundColor: 'action.disabledBackground', borderColor: 'divider' },
   });
   if (iconOnly) {

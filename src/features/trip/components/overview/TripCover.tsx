@@ -1,41 +1,58 @@
-"use client";
-import type { ReactNode } from "react";
-import { Box, Stack, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import { tonalSurface } from "@/base/theme/surfaces";
-import type { Trip } from "../../types";
-import { getTripCoverUrl } from "../../utils/trip-cover";
+'use client';
+
+import type { ReactNode } from 'react';
+import { Box, Stack, Typography } from '@mui/material';
+import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import { formatDate, formatDateRange } from '@/base/utils';
+import type { Trip } from '../../types';
+import { getTripCoverUrl } from '../../utils/trip-cover';
+import TripWeatherText from './TripWeatherText';
 
 interface Props {
   trip: Trip;
-  size?: "full" | "compact" | "summary";
+  completed: boolean;
   notice?: ReactNode;
   actions?: ReactNode;
 }
-const TripCover = ({ trip, size = "full", notice, actions }: Props) => {
-  const compact = size === "compact";
-  const summary = size === "summary";
-  const coverUrl = getTripCoverUrl(trip);
-  return <Box sx={(theme) => ({
-    display: "flex", flexDirection: "column", justifyContent: "space-between",
-    minHeight: summary ? 80 : compact ? { xs: 140, md: 160 } : { xs: 240, md: 280 },
-    gap: summary ? 0.5 : compact ? 1.5 : 3,
-    p: summary ? 1.5 : compact ? { xs: 2, sm: 2.5 } : { xs: 2.5, sm: 4, md: 5 },
-    ...tonalSurface(theme, 22), color: theme.palette.common.white,
-    backgroundColor: theme.palette.primary.dark,
-    backgroundImage: `linear-gradient(${alpha(theme.palette.common.black, 0.64)}, ${alpha(theme.palette.common.black, 0.64)}), url(${JSON.stringify(coverUrl)})`,
-    backgroundSize: "cover", backgroundPosition: "center",
-  })}>
-    {actions && <Stack direction="row" useFlexGap spacing={1}
-      sx={{ alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>{actions}</Stack>}
-    <Stack spacing={summary ? 0.5 : compact ? 1 : 2}>
-      {notice}
-      <Typography component={summary ? "h2" : "h1"} sx={{
-        fontFamily: "var(--font-display)",
-        fontSize: summary ? 20 : compact ? { xs: "20px", sm: "22px", lg: "24px" } : { xs: "24px", sm: "28px", lg: "32px" },
-        fontWeight: 700, lineHeight: 1.12, color: "inherit", overflowWrap: "anywhere", maxWidth: 960,
-      }}>{trip.name}</Typography>
+
+export default function TripCover({ trip, completed, notice, actions }: Props) {
+  const { startDate, endDate } = trip;
+  const dates = startDate === endDate ? formatDate(startDate)
+    : startDate && endDate && startDate.slice(0, 4) === endDate.slice(0, 4)
+      ? `${formatDate(startDate, 'DD/MM')} – ${formatDate(endDate)}`
+      : formatDateRange(startDate, endDate);
+  const shade = completed ? 'linear-gradient(#000a, #000a)'
+    : 'linear-gradient(180deg, rgba(4,15,32,.2), rgba(4,15,32,.1) 24%, rgba(4,15,32,.8) 100%)';
+
+  return <Stack sx={{
+    justifyContent: 'space-between', gap: 1.5, minHeight: completed ? { xs: 140, md: 160 } : { xs: 176, md: 204 },
+    px: { xs: 2, sm: 2.5 }, pt: 1, pb: 2, color: 'common.white', bgcolor: 'primary.dark',
+    backgroundImage: `${shade}, url(${JSON.stringify(getTripCoverUrl(trip))})`,
+    backgroundSize: 'cover', backgroundPosition: 'center',
+  }}>
+    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+      <Box sx={{ minWidth: 0 }}>{notice}</Box>
+      {actions}
     </Stack>
-  </Box>;
-};
-export default TripCover;
+    <Stack spacing={0.75} sx={{ textShadow: '0 1px 4px rgba(0,0,0,.4)' }}>
+      <Typography component="h1" sx={{
+        fontFamily: 'var(--font-display)', fontSize: { xs: 20, sm: 22, lg: 24 },
+        fontWeight: 700, lineHeight: 1.15, color: 'inherit', overflowWrap: 'anywhere',
+      }}>{trip.name}</Typography>
+      {!completed && <Stack direction="row" sx={{ alignItems: 'flex-end', gap: 1 }}>
+        <Stack spacing={0.5} sx={{ flex: 1, minWidth: 0 }}>
+          {trip.destination && <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+            <LocationOnOutlinedIcon sx={{ fontSize: 16 }} />
+            <Typography noWrap title={trip.destination} sx={{ fontSize: 13, fontWeight: 600 }}>{trip.destination}</Typography>
+          </Stack>}
+          {dates && <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+            <CalendarTodayOutlinedIcon sx={{ fontSize: 16 }} />
+            <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{dates}</Typography>
+          </Stack>}
+        </Stack>
+        <TripWeatherText trip={trip} onCover />
+      </Stack>}
+    </Stack>
+  </Stack>;
+}

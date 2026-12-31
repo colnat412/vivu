@@ -47,9 +47,6 @@ const EditActivityDialog = ({
       maxWidth="sm"
       actions={
         <>
-          <AppButton data-dialog-action="cancel" intent="secondary" onClick={onClose} disabled={isLoading || saving}>
-            {t('cancelBtn')}
-          </AppButton>
           <AppButton data-dialog-action="primary" type="submit" form={formId} intent="primary" loading={isLoading || saving}>
             {t('saveBtn')}
           </AppButton>

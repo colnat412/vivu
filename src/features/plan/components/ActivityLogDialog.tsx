@@ -7,7 +7,6 @@ import AppErrorState from '@/base/components/ui/AppErrorState';
 import {
   AppLoadingIndicator,
   AppDialog,
-  AppButton,
   AppInfiniteScrollTrigger,
 } from '@/base/components/ui';
 
@@ -119,12 +118,11 @@ const ActivityLogDialog = ({
       onClose={onClose}
       title={t('activityLog.title')}
       icon={<HistoryRoundedIcon />}
-      maxWidth="md"
-      actions={
-        <AppButton intent="secondary" onClick={onClose}>
-          {t('activityLog.close')}
-        </AppButton>
-      }
+      maxWidth="sm"
+      mobilePresentation="dialog"
+      titleAlign="left"
+      headerNavigation="close"
+      paperSx={{ '--app-dialog-max-height': 'min(65dvh, 560px)', maxHeight: 'var(--app-dialog-max-height)' }}
     >
       {isLoading ? (
         <Box

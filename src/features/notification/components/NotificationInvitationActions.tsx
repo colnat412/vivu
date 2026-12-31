@@ -15,11 +15,11 @@ interface NotificationInvitationActionsProps {
 const NotificationInvitationActions = ({ item, disabled, onRespond }: NotificationInvitationActionsProps) => {
   const t = useTranslations('notification');
   if (item.invitationStatus !== 'PENDING' || !onRespond) return null;
-  return <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', py: 1 }}>
-    <AppButton intent="primary" size="small" disabled={disabled} sx={{ ...compactTouchTarget, minHeight: 28, height: 28, px: 1.25, fontSize: 11 }} onClick={() => onRespond(item.id, true)}>
+  return <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', py: 0.5 }}>
+    <AppButton intent="primary" size="small" disabled={disabled} sx={{ ...compactTouchTarget, minHeight: 34, px: 1.5, fontSize: 13 }} onClick={() => onRespond(item.id, true)}>
       {t('invitation.accept')}
     </AppButton>
-    <AppButton intent="text" size="small" disabled={disabled} sx={{ ...compactTouchTarget, minHeight: 28, height: 28, px: 1.25, fontSize: 11 }} onClick={() => onRespond(item.id, false)}>
+    <AppButton intent="text" size="small" disabled={disabled} sx={{ ...compactTouchTarget, minHeight: 34, px: 1.5, fontSize: 13 }} onClick={() => onRespond(item.id, false)}>
       {t('invitation.decline')}
     </AppButton>
   </Stack>;

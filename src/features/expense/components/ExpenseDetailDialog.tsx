@@ -1,12 +1,12 @@
 'use client';
 
-import { Avatar, Box, Stack, Typography } from '@mui/material';
+import { IconButton, Avatar, Box, Stack, Typography } from '@mui/material';
 import AppEditIcon from '@/base/components/ui/AppEditIcon';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   AppDialog, AppCard, AppCategoryIcon, AppFinanceRow,
-  AppMetricValue, AppSectionHeader, AppButton,
+  AppMetricValue, AppSectionHeader,
 } from '@/base/components/ui';
 import FinanceStyleProvider from '@/base/providers/FinanceStyleProvider';
 import { formatCurrency, formatDateTime, getUserInitials } from '@/base/utils';
@@ -49,25 +49,21 @@ const ExpenseDetailDialog = ({ open, expense, onClose, onEdit, onDelete, isDelet
         title={expense.title}
         titleAlign="left"
         maxWidth="sm"
-        actions={!readOnly && (onEdit || onDelete) ? (
-          <Stack spacing={1.5} sx={{ width: '100%', minWidth: 0 }}>
-            {onEdit && (
-              <AppButton intent="primary" startIcon={<AppEditIcon />} wrapLabel fullWidth data-dialog-action="primary"
-                disabled={isDeleting} onClick={() => { onClose(); onEdit(expense); }} sx={{ minHeight: 44 }}>
-                {t('row.edit')}
-              </AppButton>
-            )}
-            {onDelete && (
-              <AppButton intent="danger" startIcon={<DeleteOutlineRoundedIcon />} wrapLabel fullWidth
-                disabled={isDeleting} loading={isDeleting} onClick={() => onDelete(expense)} sx={{ minHeight: 44 }}>
-                {t('row.delete')}
-              </AppButton>
-            )}
+        headerActions={!readOnly && (
+          <Stack data-liquid-skip direction="row" spacing={0.75} sx={{ '& .MuiIconButton-root': { width: 40, height: 40 } }}>
+            {onEdit && <IconButton color="primary" aria-label={t('row.edit')} title={t('row.edit')}
+              disabled={isDeleting} onClick={() => { onClose(); onEdit(expense); }}>
+              <AppEditIcon fontSize="small" />
+            </IconButton>}
+            {onDelete && <IconButton color="error" aria-label={t('row.delete')} title={t('row.delete')}
+              disabled={isDeleting} onClick={() => onDelete(expense)}>
+              <DeleteOutlineRoundedIcon fontSize="small" />
+            </IconButton>}
           </Stack>
-        ) : undefined}
+        )}
       >
         <Stack spacing={2} sx={{ minWidth: 0 }}>
-          <AppCard component="section" data-expense-summary sx={detailSectionSx}>
+          <AppCard component="section" data-finance-section data-expense-summary sx={detailSectionSx}>
             <Stack spacing={1.5}>
               <Stack direction="row" useFlexGap spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
                 <Typography variant="body2" color="text.secondary">{formatDateTime(expense.expenseTime)}</Typography>
@@ -82,7 +78,7 @@ const ExpenseDetailDialog = ({ open, expense, onClose, onEdit, onDelete, isDelet
               </Stack>
             </Stack>
           </AppCard>
-          <AppCard component="section" sx={detailSectionSx}>
+          <AppCard component="section" data-finance-section sx={detailSectionSx}>
             <Stack spacing={1.5}>
               <AppSectionHeader
                 title={t('dialog.paymentAndSplit')}
@@ -121,7 +117,7 @@ const ExpenseDetailDialog = ({ open, expense, onClose, onEdit, onDelete, isDelet
           </AppCard>
 
           {expense.note && (
-            <AppCard component="section" sx={detailSectionSx}>
+            <AppCard component="section" data-finance-section sx={detailSectionSx}>
               <Stack spacing={1.5}>
                 <AppSectionHeader title={t('dialog.note')} />
                 <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.7 }}>{expense.note}</Typography>
@@ -129,7 +125,7 @@ const ExpenseDetailDialog = ({ open, expense, onClose, onEdit, onDelete, isDelet
             </AppCard>
           )}
           {expense.receiptUrl && (
-            <AppCard component="section" sx={detailSectionSx}>
+            <AppCard component="section" data-finance-section sx={detailSectionSx}>
               <ExpenseReceiptPreview key={expense.receiptUrl} src={expense.receiptUrl} />
             </AppCard>
           )}

@@ -7,7 +7,6 @@ import { Stack } from '@mui/material';
 import AppExitButton from '@/base/components/ui/AppExitButton';
 
 import { useTranslations } from 'next-intl';
-import PersonAddRoundedIcon from '@mui/icons-material/PersonAddRounded';
 
 import AppDialog from '@/base/components/ui/AppDialog';
 import AppButton from '@/base/components/ui/AppButton';
@@ -241,11 +240,10 @@ const TripMembersDialog = ({
         actions={canManageMembers ? (
           <Stack direction="row" spacing={1} sx={{ width: '100%', alignItems: 'center' }}>
             <AppButton
-              intent="primary"
-              startIcon={<PersonAddRoundedIcon />}
+              fullWidth
               disabled={isLeavingTrip}
               onClick={() => setShowInviteForm(true)}
-              sx={{ flex: 1, minWidth: 0, borderRadius: 'var(--app-radius-pill)', minHeight: 44 }}
+              sx={{ flex: 1, minWidth: 0 }}
             >
               {t('inviteBtn')}
             </AppButton>
@@ -283,7 +281,6 @@ const TripMembersDialog = ({
         {isInviteVisible && (
           <InviteMemberForm
             onSubmit={handleInviteSubmit}
-            onCancel={() => setShowInviteForm(false)}
             isSubmitting={isInviting}
             canAssignVice={isCurrentUserOwner}
           />

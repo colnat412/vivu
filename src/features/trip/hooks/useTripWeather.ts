@@ -6,22 +6,22 @@ import { useQueryGet } from '@/base/hooks';
 import type { Trip } from '../types';
 import type { TripWeather } from '../types/weather';
 
-const useTripWeather = (trip: Trip) => {
+const useTripWeather = (trip: Trip | null) => {
   const enabled =
-    trip.status === 'DRAFT' ||
-    trip.status === 'IN_PROGRESS' ||
-    trip.status === 'COMPLETED';
+    trip?.status === 'DRAFT' ||
+    trip?.status === 'IN_PROGRESS' ||
+    trip?.status === 'COMPLETED';
   const query = useQueryGet<ApiResponse<TripWeather>>({
     queryKey: [
       'trip',
-      trip.id,
+      trip?.id,
       'weather',
-      trip.destination,
-      trip.startDate,
-      trip.endDate,
-      trip.status,
+      trip?.destination,
+      trip?.startDate,
+      trip?.endDate,
+      trip?.status,
     ],
-    endPoint: `/trip/${trip.id}/weather`,
+    endPoint: `/trip/${trip?.id}/weather`,
     enabled,
   });
   const { refetch } = query;
@@ -37,10 +37,10 @@ const useTripWeather = (trip: Trip) => {
     return () => window.clearInterval(timer);
   }, [
     enabled,
-    trip.id,
-    trip.startDate,
-    trip.endDate,
-    trip.destination,
+    trip?.id,
+    trip?.startDate,
+    trip?.endDate,
+    trip?.destination,
     refetch,
   ]);
 

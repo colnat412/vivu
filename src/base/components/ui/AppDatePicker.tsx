@@ -4,13 +4,14 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
-import { MultiSectionDigitalClock } from '@mui/x-date-pickers/MultiSectionDigitalClock';
+import AppTimeWheel from './AppTimeWheel';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { enUS, viVN } from '@mui/x-date-pickers/locales';
 import { useLocale, useTranslations } from 'next-intl';
 import 'dayjs/locale/vi';
 import AppPickerField from './AppPickerField';
+import AppDialog from './AppDialog';
 import AppPopover from './AppPopover';
 import useMobileOverlayBack from '@/base/hooks/use-mobile-overlay-back';
 import { useTheme } from '@mui/material/styles';
@@ -48,6 +49,7 @@ const AppDatePicker = (props: AppDatePickerProps) => {
   const locale = useLocale();
   const t = useTranslations('calendar');
   const dialogId = useId();
+  const includeTime = props.mode !== 'range' && props.includeTime === true;
   const [open, setOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [availableHeight, setAvailableHeight] = useState(360);
@@ -58,7 +60,7 @@ const AppDatePicker = (props: AppDatePickerProps) => {
     setAvailableHeight(Math.max(80, Math.floor(bottom - anchorEl.getBoundingClientRect().bottom - 16)));
   }, [anchorEl]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || includeTime) return;
     window.addEventListener('resize', updateAvailableHeight);
     window.visualViewport?.addEventListener('resize', updateAvailableHeight);
     window.visualViewport?.addEventListener('scroll', updateAvailableHeight);
@@ -67,15 +69,14 @@ const AppDatePicker = (props: AppDatePickerProps) => {
       window.visualViewport?.removeEventListener('resize', updateAvailableHeight);
       window.visualViewport?.removeEventListener('scroll', updateAvailableHeight);
     };
-  }, [open, updateAvailableHeight]);
+  }, [open, includeTime, updateAvailableHeight]);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  useMobileOverlayBack(open && isMobile, () => { setOpen(false); return true; });
+  useMobileOverlayBack(open && !includeTime && isMobile, () => { setOpen(false); return true; });
   const [draft, setDraft] = useState<CalendarRange>(['', '']);
   const [draftTime, setDraftTime] = useState('');
   const [activePart, setActivePart] = useState<'date' | 'time'>('date');
   const range = props.mode === 'range';
-  const includeTime = props.mode !== 'range' && props.includeTime === true;
   const timeValue = includeTime ? props.value.slice(11, 16) || '00:00' : '';
   const dates = range ? props.value : [includeTime ? props.value.slice(0, 10) : props.value, ''];
   const selection: CalendarRange = inline ? [dates[0], dates[1]] : draft;
@@ -87,7 +88,7 @@ const AppDatePicker = (props: AppDatePickerProps) => {
 
   const openCalendar = () => {
     if (disabled) return;
-    updateAvailableHeight();
+    if (!includeTime) updateAvailableHeight();
     setDraft([dates[0], dates[1]]);
     setDraftTime(timeValue);
     setActivePart('date');
@@ -128,32 +129,14 @@ const AppDatePicker = (props: AppDatePickerProps) => {
         localeText={(locale === 'vi' ? viVN : enUS).components.MuiLocalizationProvider.defaultProps.localeText}
       >
         {includeTime && activePart === 'time' ? (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex' }} aria-hidden="true">
-              <Typography variant="caption" sx={{ flex: 1, textAlign: 'center' }}>{t('hours')}</Typography>
-              <Typography variant="caption" sx={{ flex: 1, textAlign: 'center' }}>{t('minutes')}</Typography>
-            </Box>
-            <MultiSectionDigitalClock
-              value={parsePickerTime(inline ? timeValue.slice(0, 5) : draftTime)}
-              referenceDate={parsePickerTime('00:00')!}
-              ampm={false}
-              timeSteps={{ hours: 1, minutes: 1 }}
-              views={['hours', 'minutes']}
-              disabled={disabled}
-              onChange={(time) => {
-                if (!time?.isValid()) return;
-                const nextTime = time.format('HH:mm');
-                if (inline) props.onChange(`${dates[0]}T${nextTime}:00`);
-                else setDraftTime(nextTime);
-              }}
-              sx={{ width: '100%', minWidth: 0,
-                '& .MuiMultiSectionDigitalClockSection-root': { flex: 1, width: 'auto', minWidth: 0, px: 1, py: '4px', maxHeight: '208px' },
-                '& .MuiMultiSectionDigitalClockSection-item': { width: '100%', m: 0, borderRadius: 'var(--app-radius-control)', minHeight: 40 },
-              }}
-            />
-          </Box>
+          <AppTimeWheel value={inline ? timeValue : draftTime} hours={t('hours')} minutes={t('minutes')}
+            disabled={disabled} onChange={nextTime => {
+              if (inline) props.onChange(`${dates[0]}T${nextTime}:00`);
+              else setDraftTime(nextTime);
+            }} />
         ) : <AppCalendarRangeContext.Provider value={{ start: selection[0], end: range ? selection[1] : '' }}>
           <DateCalendar
+            data-liquid-skip
             // A null value lets a second click on the start day select a one-day range.
             value={null}
             referenceDate={parseCalendarDate(selection[0]) ?? undefined}
@@ -178,6 +161,11 @@ const AppDatePicker = (props: AppDatePickerProps) => {
               '& .MuiDayCalendar-header, & .MuiDayCalendar-weekContainer': { gap: 0 },
               '& .MuiDayCalendar-weekDayLabel': { flex: 1, maxWidth: 44, m: 0 },
               '& .MuiPickersCalendarHeader-root': { px: 0 },
+              '& .MuiPickersCalendarHeader-root .MuiIconButton-root': {
+                color: 'text.secondary', boxShadow: 'none',
+                '&.Mui-disabled': { color: 'action.disabled' },
+                '& .MuiSvgIcon-root': { fontSize: 18 },
+              },
               '& .MuiDayCalendar-slideTransition': { minHeight: 264 },
               ...(!inline && {
                 '--app-calendar-day-height': '28px',
@@ -196,6 +184,7 @@ const AppDatePicker = (props: AppDatePickerProps) => {
     </Box>
   );
   if (inline) return calendar;
+  const actions = <AppButton fullWidth size="small" sx={{ minHeight: 40 }} onClick={apply} disabled={!validDraft || disabled}>{t('apply')}</AppButton>;
 
   return (
     <>
@@ -214,7 +203,13 @@ const AppDatePicker = (props: AppDatePickerProps) => {
           icon={<CalendarTodayOutlinedIcon color="action" sx={{ fontSize: 18 }} />}
         />
       </Box>
-      <AppPopover
+      {includeTime ? (
+        <AppDialog open={open} onClose={() => setOpen(false)} title={label} actions={actions}
+          headerNavigation="close" titleAlign="left" mobilePresentation="dialog"
+          paperSx={{ maxWidth: 360, width: '100%' }}>
+          {open && calendar}
+        </AppDialog>
+      ) : <AppPopover
         onClick={(event) => event.stopPropagation()}
         anchorEl={anchorEl}
         width={280}
@@ -224,10 +219,10 @@ const AppDatePicker = (props: AppDatePickerProps) => {
         label={label}
         open={open}
         onClose={() => setOpen(false)}
-        actions={<AppButton fullWidth size="small" sx={{ minHeight: 36 }} onClick={apply} disabled={!validDraft || disabled}>{t('apply')}</AppButton>}
+        actions={actions}
       >
         {open && calendar}
-      </AppPopover>
+      </AppPopover>}
     </>
   );
 };

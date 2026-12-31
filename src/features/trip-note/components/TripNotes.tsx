@@ -144,7 +144,7 @@ function TripNotesPanel({ tripId }: TripNotesPanelProps) {
       </Stack>
     </Box>
     {!atBottom && newestId !== lastSeenId && <AppButton intent="secondary" size="small" onClick={scrollToLatest} sx={{ alignSelf: 'center', flexShrink: 0 }}>{t('newMessages')}</AppButton>}
-    <Box sx={{ display: 'flex', flexShrink: 0, borderTop: 1, borderColor: 'divider', p: { xs: 1, md: 1.5 } }}>
+    <Box data-note-composer sx={{ display: 'flex', flexShrink: 0, borderTop: 1, borderColor: 'divider', p: { xs: 1, md: 1.5 } }}>
     <Box sx={{ width: '100%', minWidth: 0 }}>
       <TripNoteForm busy={query.busy} onSubmit={async draft => {
         try { await query.create.mutateAsync(draft); }

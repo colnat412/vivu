@@ -45,30 +45,19 @@ const TripItineraryPreview = ({ trip, now }: TripItineraryPreviewProps) => {
           : t('title');
 
   return (
-    <AppCard
-      component="section"
-      sx={{
-        p: { xs: 2, md: 2.5 },
-        pt: { xs: 1, md: 1.5 },
-        minWidth: 0,
-        width: '100%',
-        borderRadius: 'var(--app-radius-card)',
-      }}
-    >
-      <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-        <AppSectionHeader
-          title={heading}
-          actions={
-            <AppSectionLink href={planHref}>{t('viewPlan')}</AppSectionLink>
-          }
-        />
+    <Stack component="section" sx={{ minWidth: 0, width: '100%' }}>
+      <AppSectionHeader title={heading}
+        actions={<AppSectionLink href={planHref}>{t('viewPlan')}</AppSectionLink>} />
+      <AppCard sx={{
+        p: { xs: 1.75, sm: 2 }, minWidth: 0, borderRadius: 'var(--app-radius-card)', border: 0, boxShadow: 'none',
+      }}>
         {error ? (
           <AppErrorState status={error.status} onRetry={() => refetch()} compact />
         ) : next && (
           <UpcomingActivitySummary activity={next.activity} date={next.day.planDate ?? ''} />
         )}
-      </Stack>
-    </AppCard>
+      </AppCard>
+    </Stack>
   );
 };
 

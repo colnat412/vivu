@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
-import { Box } from '@mui/material';
+import { Box, useMediaQuery, useTheme } from '@mui/material';
 import { useTranslations } from 'next-intl';
 import AppSheetHandle from '@/base/components/ui/AppSheetHandle';
 import { glassSurface } from '@/base/theme/surfaces';
@@ -25,22 +25,36 @@ const PlanMapWorkspace = ({ map, navigation, children, revealKey = '' }: PlanMap
   const [sheetState, setSheetState] = useState({ key: revealKey, position: 'normal' as SheetPosition });
   const position = sheetState.position === 'collapsed' && sheetState.key !== revealKey ? 'normal' : sheetState.position;
   const collapsed = position === 'collapsed';
+  const mobile = useMediaQuery(useTheme().breakpoints.down('md'));
+  // Extend the map behind the glass without shrinking its visible area.
+  const overlap = !mobile || position === 'expanded' ? 0 : collapsed ? 24 : 84;
   const setPosition = (next: SheetPosition) => setSheetState({ key: revealKey, position: next });
   return (
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 0, md: 2 }, flex: '1 1 0', minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
       <Box sx={{
         position: 'relative', isolation: 'isolate', zIndex: 0, overflow: 'hidden',
         borderRadius: { xs: 'var(--app-radius-control)', md: 'var(--app-radius-card)' },
-        height: { xs: collapsed ? 'auto' : position === 'expanded' ? 0 : 'clamp(120px, 22dvh, 190px)', md: 'auto' },
+        height: { xs: collapsed ? 'auto' : position === 'expanded' ? 0 : `calc(clamp(120px, 22dvh, 190px) + ${overlap}px)`, md: 'auto' },
         visibility: { xs: position === 'expanded' ? 'hidden' : 'visible', md: 'visible' },
         flex: { xs: collapsed ? '1 1 0' : '0 0 auto', md: '0.85 1 0' }, minWidth: 0, minHeight: 0,
-      }}>{map(MAP_EDGE_INSET)}</Box>
-      <Box ref={sheetRef} data-plan-sheet data-liquid-card="outlined" sx={theme => ({
-        ...glassSurface(theme, 'overlay'),
+      }}>{map(MAP_EDGE_INSET + overlap)}</Box>
+      <Box ref={sheetRef} data-plan-sheet sx={theme => ({
+        ...glassSurface(theme, 'overlay', { opacity: 57, blur: 16 }),
+        position: 'relative', zIndex: 1, mt: `-${overlap}px`,
+        boxShadow: '0 -5px 22px rgb(30 65 113 / .1), inset 0 1px 1px rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .38)',
+        ...theme.applyStyles('dark', {
+          boxShadow: '0 -5px 22px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .18)',
+          '@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))': {
+            backgroundColor: 'color-mix(in srgb, var(--mui-palette-background-paper) 78%, transparent)',
+          },
+        }),
         display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0,
         flex: { xs: collapsed ? '0 0 auto' : '1.15 1 0', md: '1.15 1 0' },
         overflow: 'hidden', borderRadius: { xs: 'var(--app-radius-dialog) var(--app-radius-dialog) 0 0', md: 'var(--app-radius-card)' },
-        border: 1, borderColor: 'divider',
+        border: 1, borderColor: 'color-mix(in srgb, var(--mui-palette-background-paper) 60%, transparent)',
+        '@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)': {
+          '&&': { bgcolor: 'background.paper', backgroundImage: 'none', backdropFilter: 'none', WebkitBackdropFilter: 'none' },
+        },
         pb: { xs: collapsed ? 'var(--app-bottom-navigation-space, 0px)' : 0, md: 0 },
       })}>
         <Box sx={{ display: { xs: 'flex', md: 'none' }, flexShrink: 0 }}>

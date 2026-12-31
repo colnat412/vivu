@@ -46,7 +46,7 @@ const hasSubjectTemplate = (type: NotificationType) =>
   type === 'SETTLEMENT_RECORDED' || type === 'SETTLEMENT_DELETED' ||
   type === 'SETTLEMENT_CONFIRMATION_REQUIRED' || type === 'SETTLEMENT_UPDATED';
 
-const avatarSize = 36;
+const avatarSize = 38;
 const avatarGap = 10;
 const textInset = avatarSize + avatarGap;
 
@@ -83,17 +83,18 @@ const NotificationListItem = ({ item, coverUrl, disabled, now = null, onOpen, on
     display: 'grid', minWidth: 0, overflow: 'hidden', position: 'relative',
     '&:not(:last-child)::after': {
       content: '""', position: 'absolute', zIndex: 1, pointerEvents: 'none',
-      bottom: 0, left: textInset, right: 0, borderBottom: 1, borderColor: 'divider',
+      bottom: 0, left: textInset + 16, right: 16, borderBottom: 1, borderColor: 'divider',
     },
   }}>
     <Stack sx={theme => ({
       gridArea: '1 / 1', zIndex: 1, minWidth: 0,
+      bgcolor: unread ? `color-mix(in srgb, ${(theme.vars ?? theme).palette.primary.main} 5%, ${(theme.vars ?? theme).palette.background.paper})` : 'background.paper',
       transform: `translateX(${swipe.offset}px)`,
       ...interactionTransition(theme, ['transform']),
       ...(swipe.isDragging && { transition: 'none' }),
     })}>
       <ButtonBase {...swipe.handlers} disabled={disabled} onClick={() => onOpen(item)} sx={{
-        flex: 1, minWidth: 0, minHeight: 64, pt: 1.5, pb: showInvitationActions ? 0.5 : 1.5, gap: `${avatarGap}px`,
+        flex: 1, minWidth: 0, minHeight: 70, px: 2, pt: 1.5, pb: showInvitationActions ? 0.5 : 1.5, gap: `${avatarGap}px`,
         touchAction: 'pan-y pinch-zoom', userSelect: 'none',
         textAlign: 'left', justifyContent: 'flex-start', alignItems: 'flex-start',
         '&:hover': { bgcolor: 'action.hover' },
@@ -111,9 +112,9 @@ const NotificationListItem = ({ item, coverUrl, disabled, now = null, onOpen, on
         }}>
           <Icon sx={{ fontSize: 20 }} />
         </Avatar>
-        <Stack component="span" spacing={0.25} sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+        <Stack component="span" spacing={0.5} sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
           <Typography component="span" variant="body2" color="text.primary" sx={{
-            lineHeight: 1.45, fontWeight: unread ? 600 : 400,
+            fontSize: 14, lineHeight: 1.45, fontWeight: unread ? 600 : 400,
             whiteSpace: 'normal', '& strong': { fontWeight: unread ? 700 : 600 },
           }}>
             {summary}
@@ -127,10 +128,10 @@ const NotificationListItem = ({ item, coverUrl, disabled, now = null, onOpen, on
           )}
         </Stack>
         {unread && <Box component="span" role="img" aria-label={t('unread')} sx={{
-          width: 6, height: 6, mt: '7px', mr: 0.25, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0,
+          width: 7, height: 7, mt: '7px', mr: 0.25, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0,
         }} />}
       </ButtonBase>
-      {showInvitationActions && <Box sx={{ pl: `${textInset}px`, pb: 1 }}>
+      {showInvitationActions && <Box sx={{ pl: `${textInset + 16}px`, pr: 2, pb: 1 }}>
         <NotificationInvitationActions item={item} disabled={disabled} onRespond={onInvitationResponse} />
       </Box>}
     </Stack>

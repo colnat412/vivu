@@ -39,10 +39,10 @@ function PasswordField({ name, label, value, onChange, error, disabled, autoComp
 }
 
 interface PasswordFormProps {
-  onClose: () => void; onSaved: () => void; onBusyChange: (busy: boolean) => void;
+  onSaved: () => void; onBusyChange: (busy: boolean) => void;
 }
 
-function PasswordForm({ onClose, onSaved, onBusyChange }: PasswordFormProps) {
+function PasswordForm({ onSaved, onBusyChange }: PasswordFormProps) {
   const t = useTranslations('passwordSettings');
   const requirementsId = useId();
   const { user, updateUser } = useUserContext();
@@ -112,7 +112,6 @@ function PasswordForm({ onClose, onSaved, onBusyChange }: PasswordFormProps) {
         onChange={value => { setConfirmation(value); setErrors(current => ({ ...current, confirmation: undefined })); }}
         error={errors.confirmation} disabled={saving} autoComplete="new-password" />
       <Stack direction="row" spacing={1.5} useFlexGap sx={{ justifyContent: 'flex-end' }}>
-        <AppButton data-dialog-action="cancel" type="button" intent="secondary" disabled={saving} onClick={onClose}>{t('cancel')}</AppButton>
         <AppButton data-dialog-action="primary" type="submit" loading={saving}>{t('save')}</AppButton>
       </Stack>
     </Stack>
@@ -132,7 +131,7 @@ export default function PasswordDialog({ open, onClose }: PasswordDialogProps) {
     <AppDialog open={open} onClose={onClose} closeDisabled={busy} maxWidth="xs"
       title={t(hasPassword ? 'changeTitle' : 'setTitle')} description={t(hasPassword ? 'changeDescription' : 'setDescription')}
       icon={<LockOutlinedIcon />} closeLabel={t('cancel')}>
-      {open && user && <PasswordForm key={user.id} onClose={onClose} onBusyChange={setBusy}
+      {open && user && <PasswordForm key={user.id} onBusyChange={setBusy}
         onSaved={() => { setSaved(true); onClose(); }} />}
     </AppDialog>
     <AppToast open={saved} severity="success" message={t('saveSuccess')} onClose={() => setSaved(false)} />

@@ -60,7 +60,7 @@ export default function AppSegmentedControl<T extends string | number>({
       ...segmentedIndicator(theme),
       width: `calc((100% - ${SEGMENTED_PADDING * 2 + SEGMENTED_GAP * (options.length - 1)}px) / ${options.length})`,
       transform: `translateX(calc(${activeIndex * 100}% + ${activeIndex * SEGMENTED_GAP}px))`,
-      opacity: disabled ? 0.45 : 1,
+      opacity: disabled ? 'var(--mui-palette-action-disabledOpacity)' : 1,
     })} />}
     {options.map((option, index) => {
       const selected = option.value === selectedValue;
@@ -84,7 +84,7 @@ export default function AppSegmentedControl<T extends string | number>({
             '&::before': { content: '""', position: 'absolute', insetInline: 0, top: -2, bottom: -2 },
             '&:hover': { backgroundColor: 'transparent', color: selected ? (theme.vars?.palette ?? theme.palette).primary.contrastText : 'text.primary' },
             '&.Mui-focusVisible': { outline: '2px solid', outlineColor: selected ? 'currentColor' : 'primary.main', outlineOffset: -2 },
-            '&.Mui-disabled': { color: 'text.disabled' },
+            '&.Mui-disabled': { color: selected ? 'primary.contrastText' : 'text.disabled' },
             '@media (forced-colors: active)': { color: selected ? 'HighlightText' : 'ButtonText' },
           }),
           ...(Array.isArray(buttonSx) ? buttonSx : buttonSx ? [buttonSx] : []),

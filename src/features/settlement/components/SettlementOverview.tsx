@@ -230,7 +230,7 @@ const SettlementOverview = () => {
           myStatus={summary?.myStatus ?? 'SETTLED'}
           currency={currency}
         />
-      <AppCard component="section" sx={{ p: { xs: '12px 8px', sm: 2 }, minWidth: 0 }}>
+      <AppCard component="section" data-finance-section sx={{ p: { xs: '12px 8px', sm: 2 }, minWidth: 0 }}>
       <Stack spacing={0.5}>
         <AppSectionHeader title={t('suggestedTitle')} count={workspace?.suggestedSettlements.pagination.totalElements ?? 0} />
 
@@ -263,7 +263,7 @@ const SettlementOverview = () => {
       />
       </Box>
 
-      <AppCard component="section" sx={{ p: { xs: '12px 8px', sm: 2 }, minWidth: 0, flex: '1 1 100%' }}>
+      <AppCard component="section" data-finance-section sx={{ p: { xs: '12px 8px', sm: 2 }, minWidth: 0, flex: '1 1 100%' }}>
       <Stack spacing={0.75} sx={{ width: '100%', minWidth: 0 }}>
         <AppSectionHeader
           title={t('historyTitle')}

@@ -37,7 +37,6 @@ const EditExpenseDialog = ({
     <AppDialog
       mobilePresentation="sheet"
       headerNavigation="close"
-      showCancelAction
       protectChanges
       open={open}
       onClose={onClose}
@@ -48,10 +47,6 @@ const EditExpenseDialog = ({
       maxWidth="sm"
       actions={
         <>
-          <AppButton data-dialog-action="cancel" intent="text"
-            onClick={onClose} disabled={isLoading} sx={{ minHeight: 44 }}>
-            {t('form.cancel')}
-          </AppButton>
           <AppButton data-dialog-action="primary" intent="primary" type="submit"
             form={formId} loading={isLoading} disabled={!isFormValid} sx={{ minHeight: 40 }}>
             {t('form.submitEdit')}

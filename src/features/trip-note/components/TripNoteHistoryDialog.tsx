@@ -14,7 +14,7 @@ export default function TripNoteHistoryDialog({ tripId, noteId, onClose }: TripN
   const query = useTripNoteHistory({ tripId, noteId });
   const revisions = [...query.items].sort((a, b) => b.noteVersion - a.noteVersion || b.createdAt.localeCompare(a.createdAt));
   const denied = [401, 403, 404].includes(query.error?.status ?? 0);
-  return <AppDialog open onClose={onClose} title={t('history')} maxWidth="sm">
+  return <AppDialog mobilePresentation="dialog" paperSx={{ '--app-dialog-max-height': 'min(65dvh, 560px)', maxHeight: 'var(--app-dialog-max-height)' }} open onClose={onClose} title={t('history')} maxWidth="sm">
     <Stack spacing={1.5}>
       {query.error && <AppErrorState compact status={query.error.status} onRetry={() => query.refetch()} />}
       {query.isLoading ? <AppLoadingState local /> : !denied && <>

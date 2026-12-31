@@ -27,7 +27,7 @@ export const glassSurface = (theme: Theme, kind: SurfaceKind = 'card', options: 
 
   return {
     backgroundColor,
-    backgroundImage: `linear-gradient(150deg, color-mix(in srgb, ${palette.common.white} ${floating ? 14 : 6}%, transparent), transparent 65%)`,
+    backgroundImage: 'none',
     border: `1px solid ${floating ? `color-mix(in srgb, ${palette.common.white} 18%, ${palette.divider})` : palette.divider}`,
     boxShadow: `inset 0 1px 0 ${highlight}, 0 ${floating ? 12 : 2}px ${floating ? 36 : 12}px color-mix(in srgb, ${palette.common.black} ${floating ? 12 : 3}%, transparent)`,
     '@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))': {
@@ -78,7 +78,7 @@ export const selectedSurface = (theme: Theme, variant: 'tab' | 'dropdown' = 'tab
   return {
     ...fill,
     '--app-selected-icon-color': palette.primary.contrastText,
-    backgroundImage: 'var(--app-selected-gradient)',
+    backgroundImage: 'none',
     boxShadow: 'none',
     '& .MuiSvgIcon-root, & .MuiListItemIcon-root': { color: 'inherit' },
     '&:hover': fill,

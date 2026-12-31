@@ -84,11 +84,7 @@ const ExploreBrowseSheet = ({ visible, tab, onTabChange, model, onChooseTrip, on
       <AppSheetHandle targetRef={panel} onDismiss={shrink} onExpand={expand}
         onActivate={() => level === "full" ? onLevelChange("peek") : expand()}
         expanded={!collapsed} label={t(level === "full" ? "collapseBrowse" : "expandBrowse")} />
-      {target?.activeTrip && <ExploreTripTarget trip={target.activeTrip} onChange={next => {
-        search.clear();
-        target.selectTrip(next.id);
-      }} />}
-      <Box sx={{ px: 1.5, pb: target?.activeTrip ? 0.25 : 1, flexShrink: 0, width: "100%", maxWidth: 480, alignSelf: "center" }}>
+      <Box sx={{ px: 1.5, pb: 1, flexShrink: 0, width: "100%", maxWidth: 480, alignSelf: "center" }}>
         <AppSegmentedControl value={tab} label={t("discover")} surface="transparent" shape="rounded"
           options={[{ value: "itineraries", label: t("itineraries") }, { value: "places", label: t("places") }]}
           sx={{
@@ -99,6 +95,10 @@ const ExploreBrowseSheet = ({ visible, tab, onTabChange, model, onChooseTrip, on
           }}
           onChange={onTabChange} />
       </Box>
+      {target?.activeTrip && <ExploreTripTarget trip={target.activeTrip} onChange={next => {
+        search.clear();
+        target.selectTrip(next.id);
+      }} />}
       <Box id="explore-results" hidden={collapsed} sx={{ display: collapsed ? "none" : "flex", minHeight: 0, flex: 1, flexDirection: "column" }}>
         <Box hidden={tab !== "itineraries"} sx={resultsSx}>
           {!collapsed && <ExploreFilters tab="itineraries" model={model} search={search} />}

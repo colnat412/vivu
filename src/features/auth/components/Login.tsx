@@ -270,7 +270,17 @@ const Login = () => {
           fullWidth
           loading={loginMutation.isPending}
           disabled={busy || !policies}
-          sx={{ minHeight: 48 }}
+          sx={{
+            minHeight: 48,
+            '@media (forced-colors: none) and (prefers-contrast: no-preference) and (prefers-reduced-transparency: no-preference)': {
+              '&:not(.Mui-disabled)': {
+                borderColor: 'rgb(255 255 255 / .5)',
+                boxShadow: 'inset 0 1px 2px rgb(255 255 255 / .56), inset 0 -2px 4px rgb(0 34 113 / .18), 0 4px 10px rgb(16 71 185 / .2)',
+                '&:hover': { filter: 'brightness(1.05)' },
+                '&:active': { filter: 'brightness(.94)', boxShadow: 'inset 0 2px 5px rgb(0 34 113 / .28)' },
+              },
+            },
+          }}
         >
           {t('login.submit')}
         </AppButton>

@@ -57,7 +57,7 @@ const CategorySpendingList = ({
 
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
-      <AppCard
+      <AppCard data-finance-custom-surface
         sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: 'var(--app-radius-card)',

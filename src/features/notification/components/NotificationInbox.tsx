@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Badge, Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
-import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
+import { Box, ButtonBase, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded';
 import { useTranslations } from 'next-intl';
 import { flushSync } from 'react-dom';
 import { waitForMobileOverlayHistory } from '@/base/hooks/use-mobile-overlay-back';
@@ -12,7 +12,6 @@ import useNotificationActions from '../hooks/useNotificationActions';
 import {
   AppButton,
   AppDialog,
-  AppEmptyState,
   AppErrorState,
   AppLoadingState,
 } from '@/base/components/ui';
@@ -22,7 +21,7 @@ import useNotificationInbox from '../hooks/useNotificationInbox';
 import type { NotificationItem } from '../types';
 import NotificationNotice from './NotificationNotice';
 import NotificationList from './NotificationList';
-import AppSegmentedControl from '@/base/components/ui/AppSegmentedControl';
+import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRounded';
 import { getNotificationDestination } from '../lib/notification-navigation';
 
 interface NotificationInboxProps {
@@ -190,14 +189,21 @@ const NotificationInbox = ({
         onClose={onClose}
         title={t('title')}
         titleAlign="left"
-        mobilePresentation="screen"
-        surface="liquid"
+        mobilePresentation="dialog"
+        headerNavigation="close"
+        maxWidth="xs"
+        surface="glass"
         contentRef={contentRef}
         paperSx={{
+          '--app-dialog-max-height': 'min(74dvh, 580px)',
+          maxHeight: 'var(--app-dialog-max-height)',
+          '&&': { bgcolor: 'background.paper', backgroundImage: 'none', backdropFilter: 'none' },
+          '& .MuiDialogTitle-root': { pt: 0.75, minHeight: 52 },
+          '& .MuiDialogContent-root': { px: 0, pb: 0.75, scrollbarWidth: 'thin' },
           '& .MuiDialogTitle-root + .MuiDialogContent-root': { pt: 0 },
         }}
         headerActions={
-          <Tooltip title={t('readAll')}>
+          notifications.count > 0 && <Tooltip title={t('readAll')}>
             <Box component="span" sx={{ display: 'inline-flex' }}>
               <IconButton
                 color="primary"
@@ -205,14 +211,13 @@ const NotificationInbox = ({
                 aria-busy={readingAll || undefined}
                 disabled={
                   pending ||
-                  notifications.count === 0 ||
                   !page.through ||
                   page.items.length === 0
                 }
                 onClick={() => void readAll()}
-                sx={{ width: 44, height: 44 }}
+                sx={{ width: 40, height: 40, mr: -1 }}
               >
-                <ChecklistRoundedIcon sx={{ fontSize: 20 }} />
+                <DoneAllRoundedIcon sx={{ fontSize: 20 }} />
               </IconButton>
             </Box>
           </Tooltip>
@@ -222,49 +227,39 @@ const NotificationInbox = ({
           aria-busy={pending || undefined}
           sx={{ flex: '1 0 auto', minWidth: 0 }}
         >
-          <Box sx={{
-            position: 'sticky', top: 0, zIndex: 2, py: 0.5,
-            bgcolor: { xs: 'background.paper', sm: 'transparent' },
+          <Stack direction="row" role="group" aria-label={t('title')} sx={{
+            position: 'sticky', top: 0, zIndex: 2, px: 2, gap: 2.5, bgcolor: 'background.paper',
+            borderBottom: 1, borderColor: 'divider',
           }}>
-            <AppSegmentedControl
-              value={unreadOnly ? 'unread' : 'all'}
-              label={t('title')}
-              disabled={pending}
-              buttonSx={{ '& .MuiTypography-root': { fontSize: 13 } }}
-              options={[
-                { value: 'all', label: t('all') },
-                {
-                  value: 'unread',
-                  label: (
-                    <>
-                      <Typography component="span" noWrap sx={{ fontWeight: unreadOnly ? 600 : 500 }}>
-                        {t('unread')}
-                      </Typography>
-                      {notifications.count > 0 && (
-                        <Badge
-                          badgeContent={notifications.count}
-                          max={99}
-                          color="primary"
-                          sx={{ '& .MuiBadge-badge': {
-                            position: 'static', transform: 'none', ml: 0.25, px: 0.5,
-                            minWidth: 16, height: 16, fontSize: 10, fontWeight: 600,
-                            ...(unreadOnly && { bgcolor: 'primary.contrastText', color: 'primary.main' }),
-                          } }}
-                        />
-                      )}
-                    </>
-                  ),
-                },
-              ]}
-              onChange={(value) => {
-                if (contentRef.current) contentRef.current.scrollTop = 0;
-                setUnreadOnly(value === 'unread');
-              }}
-            />
-          </Box>
-          <Stack sx={{ flex: '1 0 auto', minWidth: 0, gap: 1.5 }}>
+            {(['all', 'unread'] as const).map(filter => {
+              const selected = unreadOnly === (filter === 'unread');
+              return (
+                <ButtonBase key={filter} aria-pressed={selected} disabled={pending}
+                  onClick={() => {
+                    if (contentRef.current) contentRef.current.scrollTop = 0;
+                    setUnreadOnly(filter === 'unread');
+                  }}
+                  sx={{
+                    minHeight: 42, gap: 0.75, fontSize: 14, fontWeight: 600,
+                    color: selected ? 'primary.main' : 'text.secondary',
+                    '&.Mui-focusVisible': { outline: '2px solid', outlineOffset: -2 },
+                    '&[aria-pressed=true]::after': { content: '""', position: 'absolute', bottom: -1,
+                      insetInline: 0, height: 3, borderRadius: 3, bgcolor: 'primary.main' },
+                  }}>
+                  {t(filter)}
+                  {filter === 'unread' && notifications.count > 0 && (
+                    <Box component="span" sx={{ px: 0.75, minWidth: 20, lineHeight: '20px', fontSize: 11,
+                      borderRadius: 10, color: 'primary.main', bgcolor: 'action.selected' }}>
+                      {notifications.count > 99 ? '99+' : notifications.count}
+                    </Box>
+                  )}
+                </ButtonBase>
+              );
+            })}
+          </Stack>
+          <Stack sx={{ flex: '1 0 auto', minWidth: 0, gap: 1 }}>
             {actionError && (
-              <Typography role="alert" color="error">
+              <Typography role="alert" color="error" sx={{ px: 2, py: 1 }}>
                 {t(actionError)}
               </Typography>
             )}
@@ -275,7 +270,13 @@ const NotificationInbox = ({
               <AppLoadingState local sx={{ minHeight: 200 }} />
             ) : null}
             {!page.loading && !page.error && !page.items.length && (
-              <AppEmptyState title={t(unreadOnly ? 'allRead' : 'empty')} />
+              <Stack role="status" spacing={1.25} sx={{ alignItems: 'center', justifyContent: 'center', minHeight: 180 }}>
+                <Box sx={{ display: 'grid', placeItems: 'center', width: 48, height: 48,
+                  bgcolor: 'action.hover', borderRadius: '50%', color: 'primary.main' }}>
+                  {unreadOnly ? <DoneAllRoundedIcon /> : <NotificationsNoneRounded />}
+                </Box>
+                <Typography variant="body2" color="text.secondary">{t(unreadOnly ? 'allRead' : 'empty')}</Typography>
+              </Stack>
             )}
             <NotificationList
               items={page.items}
@@ -303,12 +304,17 @@ const NotificationInbox = ({
       </AppDialog>
       <AppDialog
         open={Boolean(notice)}
-        surface="liquid"
+        mobilePresentation="dialog"
+        surface="glass"
+        maxWidth="xs"
+        titleAlign="left"
+        headerNavigation="close"
+        paperSx={{ '&&': { bgcolor: 'background.paper', backgroundImage: 'none' } }}
         onClose={() => setNotice(null)}
         title={t('title')}
       >
         {actionError === 'invitationError' && (
-          <Typography role="alert" color="error">
+          <Typography role="alert" color="error" sx={{ px: 2, py: 1 }}>
             {t(actionError)}
           </Typography>
         )}
